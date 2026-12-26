@@ -567,6 +567,88 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn upload_midstream_abort_leaves_zero_part_files() {
+        let dir = test_temp_dir("upload-abort");
+        let (_, router, _tx) = make_test_router(AppConfig {
+            save_dir: dir.clone(),
+            max_upload_bytes: Some(10 * 1024 * 1024),
+            ..AppConfig::default()
+        });
+
+        let boundary = "----LanDropAbortBoundary999";
+        let (chunk_tx, mut chunk_rx) =
+            tokio::sync::mpsc::channel::<Result<axum::body::Bytes, std::io::Error>>(4);
+
+        let stream = futures_util::stream::poll_fn(move |cx| chunk_rx.poll_recv(cx));
+        let req = Request::builder()
+            .method(Method::POST)
+            .uri("/api/upload")
+            .header(
+                header::CONTENT_TYPE,
+                format!("multipart/form-data; boundary={boundary}"),
+            )
+            .body(Body::from_stream(stream))
+            .unwrap();
+
+        // 发送 multipart 头和首块数据，使服务端在接收目录实际创建并写入 .part 文件
+        let first_chunk = format!(
+            "--{boundary}\r\n\
+             Content-Disposition: form-data; name=\"file\"; filename=\"aborted.bin\"\r\n\
+             Content-Type: application/octet-stream\r\n\r\n"
+        );
+        chunk_tx
+            .send(Ok(axum::body::Bytes::from(first_chunk)))
+            .await
+            .unwrap();
+        chunk_tx
+            .send(Ok(axum::body::Bytes::from(vec![0xCDu8; 64 * 1024])))
+            .await
+            .unwrap();
+
+        // 在传输中途取消（abort）上传任务，模拟浏览器点击「取消」或客户端断网
+        let handle = tokio::spawn(async move {
+            let _ = router.oneshot(req).await;
+        });
+
+        // 等待 .part 文件真正被创建出来
+        let mut saw_part = false;
+        for _ in 0..40 {
+            let has_part = fs::read_dir(&dir)
+                .unwrap()
+                .flatten()
+                .any(|e| e.file_name().to_string_lossy().ends_with(".part"));
+            if has_part {
+                saw_part = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        assert!(saw_part, "测试前提失败：上传中途应已创建 .part 临时文件");
+
+        handle.abort();
+        let _ = handle.await;
+        drop(chunk_tx);
+
+        // 等待 PartFileGuard 清理（含 Windows 异步句柄释放后的短延迟重试）
+        let mut cleaned = false;
+        for _ in 0..30 {
+            let has_part = fs::read_dir(&dir)
+                .unwrap()
+                .flatten()
+                .any(|e| e.file_name().to_string_lossy().ends_with(".part"));
+            if !has_part {
+                cleaned = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(cleaned, "上传协程中途被取消后不应残留任何 .part 临时文件");
+        assert!(!dir.join("aborted.bin").exists());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
     async fn server_controller_hot_restarts_and_falls_back_on_port_conflict() {
         let dir = test_temp_dir("hot-restart");
         let app = Arc::new(AppState::new(AppConfig {

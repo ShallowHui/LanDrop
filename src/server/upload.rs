@@ -38,7 +38,8 @@ struct UploadResponse {
 }
 
 /// RAII 临时 `.part` 文件守卫：只要上传协程因断网、取消或超限提前退出而未调用 `commit`，
-/// `Drop` 将立即同步删除磁盘上的临时残片文件。
+/// `Drop` 将立即删除磁盘上的临时残片文件；若 Windows 上因异步文件句柄尚未完成后台关闭导致
+/// 瞬时共享冲突，自动启动短延迟重试彻底清除残片。
 struct PartFileGuard {
     path: PathBuf,
     committed: bool,
@@ -63,10 +64,45 @@ impl PartFileGuard {
 
 impl Drop for PartFileGuard {
     fn drop(&mut self) {
-        if !self.committed {
-            let _ = fs::remove_file(&self.path);
+        if self.committed {
+            return;
+        }
+        match fs::remove_file(&self.path) {
+            Ok(()) => return,
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return,
+            Err(_) => {}
+        }
+
+        // Bug 修复：当客户端中途取消或断网导致上传 Future 被直接 drop 时，`tokio::fs::File` 的句柄关闭
+        // 是在 blocking 线程池异步完成的，Windows 上同步 `remove_file` 可能瞬时撞上 `SHARING_VIOLATION`；
+        // 派发轻量延迟重试清理，确保取消/断网后不残留 `.landrop-*.part` 临时文件。
+        let path = self.path.clone();
+        let cleanup = move || {
+            for delay_ms in [20u64, 50, 100, 200, 400] {
+                std::thread::sleep(std::time::Duration::from_millis(delay_ms));
+                match fs::remove_file(&path) {
+                    Ok(()) => return,
+                    Err(err) if err.kind() == std::io::ErrorKind::NotFound => return,
+                    Err(_) => {}
+                }
+            }
+        };
+
+        if let Ok(handle) = tokio::runtime::Handle::try_current() {
+            handle.spawn_blocking(cleanup);
+        } else {
+            let _ = std::thread::Builder::new()
+                .name("landrop-part-cleanup".into())
+                .spawn(cleanup);
         }
     }
+}
+
+/// 将 `tokio::fs::File` 同步转回 `std::fs::File` 并立即关闭底层 OS 句柄，
+/// 避免 Windows 上异步句柄关闭与随后的删除/重命名产生 `SHARING_VIOLATION` 竞态。
+async fn close_tokio_writer(writer: BufWriter<File>) {
+    let std_file = writer.into_inner().into_std().await;
+    drop(std_file);
 }
 
 /// `POST /api/upload`：流式接收单个或多个文件并安全落盘至主机默认接收目录。
@@ -132,7 +168,7 @@ pub async fn upload_files(
                     if let Some(limit) = max_bytes
                         && written > limit
                     {
-                        drop(writer);
+                        close_tokio_writer(writer).await;
                         drop(guard);
                         return error_response(
                             StatusCode::PAYLOAD_TOO_LARGE,
@@ -140,7 +176,7 @@ pub async fn upload_files(
                         );
                     }
                     if let Err(err) = writer.write_all(&chunk).await {
-                        drop(writer);
+                        close_tokio_writer(writer).await;
                         drop(guard);
                         return error_response(
                             StatusCode::INTERNAL_SERVER_ERROR,
@@ -150,7 +186,7 @@ pub async fn upload_files(
                 }
                 Ok(None) => break,
                 Err(err) => {
-                    drop(writer);
+                    close_tokio_writer(writer).await;
                     drop(guard);
                     return error_response(
                         StatusCode::BAD_REQUEST,
@@ -161,16 +197,15 @@ pub async fn upload_files(
         }
 
         if let Err(err) = writer.flush().await {
-            drop(writer);
+            close_tokio_writer(writer).await;
             drop(guard);
             return error_response(
                 StatusCode::INTERNAL_SERVER_ERROR,
                 format!("刷新文件缓冲失败：{err}"),
             );
         }
-        // 在重命名之前显式关闭文件句柄（Windows 上打开中的文件不可被重命名/硬链接移除）
-        let inner_file = writer.into_inner();
-        drop(inner_file);
+        // 在重命名之前同步关闭底层文件句柄（Windows 上打开中的文件不可被重命名/硬链接移除）
+        close_tokio_writer(writer).await;
 
         let final_path = match commit_unique_file(&ctx, &save_dir, guard.path(), &safe_name).await {
             Ok(path) => {
