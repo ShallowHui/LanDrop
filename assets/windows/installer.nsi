@@ -250,7 +250,8 @@ Var AppStartMenuFolder
 !define MUI_FINISHPAGE_SHOWREADME
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "$(createDesktop)"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION CreateDesktopShortcut
-!define MUI_FINISHPAGE_RUN "$INSTDIR\${MAINBINARYNAME}.exe"
+!define MUI_FINISHPAGE_RUN
+!define MUI_FINISHPAGE_RUN_FUNCTION LaunchAppAsUser
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
 !insertmacro MUI_PAGE_FINISH
 
@@ -424,8 +425,14 @@ Function .onInstSuccess
   check_r_flag:
     ${GetOptions} $CMDLINE "/R" $R0
     IfErrors run_done 0
-      Exec '"$INSTDIR\${MAINBINARYNAME}.exe"'
+      Call LaunchAppAsUser
   run_done:
+FunctionEnd
+
+; Bug 修复：NSIS 以 Highest 管理员权限运行时直接 Exec 会使主程序继承管理员令牌，
+; 导致 Windows UIPI 拦截来自普通资源管理器的文件拖拽；借助 explorer.exe 降权以当前桌面用户身份启动。
+Function LaunchAppAsUser
+  Exec '"$WINDIR\explorer.exe" "$INSTDIR\${MAINBINARYNAME}.exe"'
 FunctionEnd
 
 Function un.onInit

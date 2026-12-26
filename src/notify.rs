@@ -31,20 +31,28 @@ pub fn notify_port_fallback(preferred_port: u16, actual_port: u16) {
 fn send_notification(title: &str, body: &str, open_dir_on_click: Option<&Path>) {
     use tauri_winrt_notification::{Duration, Toast};
 
+    // Bug 修复：将 WinRT 通知调用移出主 UI 线程，既避免阻塞事件循环，
+    // 也防止 WinRT 初始化影响主线程 OLE STA 套间从而干扰上传浮窗拖拽。
+    let title = title.to_owned();
+    let body = body.to_owned();
     let target_dir = open_dir_on_click.map(Path::to_path_buf);
-    let mut toast = Toast::new(APP_IDENTIFIER)
-        .title(title)
-        .text1(body)
-        .duration(Duration::Short);
+    let _ = std::thread::Builder::new()
+        .name("landrop-notify".into())
+        .spawn(move || {
+            let mut toast = Toast::new(APP_IDENTIFIER)
+                .title(&title)
+                .text1(&body)
+                .duration(Duration::Short);
 
-    if let Some(dir) = target_dir {
-        toast = toast.on_activated(move |_action| {
-            let _ = open::that_detached(&dir);
-            Ok(())
+            if let Some(dir) = target_dir {
+                toast = toast.on_activated(move |_action| {
+                    let _ = open::that_detached(&dir);
+                    Ok(())
+                });
+            }
+
+            let _ = toast.show();
         });
-    }
-
-    let _ = toast.show();
 }
 
 #[cfg(target_os = "macos")]
