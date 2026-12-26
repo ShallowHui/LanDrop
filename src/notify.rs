@@ -2,7 +2,7 @@
 //!
 //! 统一绑定正式安装包应用标识 `com.landrop.app`：
 //! - Windows：通过 WinRT Toast 发送原生通知，注册 `on_activated` 回调以点击直达接收文件夹；
-//! - macOS：通过系统原生通知中心触发推送，并支持点击或提示打开目标目录。
+//! - macOS：通过系统原生通知中心推送接收摘要（附带保存目录名提示）。
 
 use std::path::Path;
 
@@ -14,8 +14,29 @@ pub const APP_IDENTIFIER: &str = "com.landrop.app";
 /// 发送访客文件接收完成通知（仅当用户开启通知开关时调用）。
 pub fn notify_file_received(saved_name: &str, size: u64, save_dir: &Path) {
     let title = "LanDrop · 已收到新文件";
-    let body = format!("{saved_name} ({}) — 点击打开接收文件夹", format_bytes(size));
+    let body =
+        format_received_notification_body(saved_name, size, save_dir, cfg!(target_os = "windows"));
     send_notification(title, &body, Some(save_dir));
+}
+
+/// 按平台能力组装通知正文：Windows 支持点击直达文件夹，macOS `osascript` 无点击回调则直接展示保存目录名。
+fn format_received_notification_body(
+    saved_name: &str,
+    size: u64,
+    save_dir: &Path,
+    supports_click_open: bool,
+) -> String {
+    let size_text = format_bytes(size);
+    if supports_click_open {
+        format!("{saved_name} ({size_text}) — 点击打开接收文件夹")
+    } else {
+        let dir_label = save_dir
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .filter(|s| !s.is_empty())
+            .unwrap_or_else(|| save_dir.display().to_string());
+        format!("{saved_name} ({size_text}) — 已保存至 {dir_label}")
+    }
 }
 
 /// 启动阶段端口冲突自动顺延至临时端口时，弹出系统通知提示用户。
@@ -71,7 +92,10 @@ fn send_notification(_title: &str, _body: &str, _open_dir_on_click: Option<&Path
 
 #[cfg(any(target_os = "macos", test))]
 fn escape_applescript_string(raw: &str) -> String {
-    raw.replace('\\', "\\\\").replace('"', "\\\"")
+    // Bug 修复：除反斜杠与双引号外，同步清洗换行符防止异常文件名截断 AppleScript 字符串字面量。
+    raw.replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace(['\r', '\n'], " ")
 }
 
 #[cfg(test)]
@@ -79,10 +103,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn escapes_applescript_quotes_and_backslashes() {
+    fn escapes_applescript_quotes_backslashes_and_newlines() {
         assert_eq!(
-            escape_applescript_string(r#"hello "world" \ path"#),
-            r#"hello \"world\" \\ path"#
+            escape_applescript_string("hello \"world\" \\ path\nline2\r"),
+            r#"hello \"world\" \\ path line2 "#
         );
+    }
+
+    #[test]
+    fn formats_received_body_accurately_per_platform_capability() {
+        let dir = Path::new("/Users/demo/Downloads");
+        let win_body = format_received_notification_body("demo.pdf", 2048, dir, true);
+        assert!(win_body.contains("点击打开接收文件夹"));
+
+        let mac_body = format_received_notification_body("demo.pdf", 2048, dir, false);
+        assert!(mac_body.contains("已保存至 Downloads"));
+        assert!(!mac_body.contains("点击打开"));
     }
 }

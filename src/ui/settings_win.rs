@@ -36,6 +36,14 @@ pub enum SettingsMessage {
     Save,
 }
 
+/// 通过表单校验后的配置变更结果。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValidatedSettings {
+    pub config: AppConfig,
+    /// 仅当目标监听端口相对当前运行端口确实需要切换时为 `true`。
+    pub should_restart_port: bool,
+}
+
 /// 统一配置小窗编辑表单状态（关闭即销毁）。
 #[derive(Debug, Clone)]
 pub struct SettingsFormState {
@@ -43,6 +51,12 @@ pub struct SettingsFormState {
     pub unlimited_size: bool,
     pub max_size_input: String,
     pub size_unit: SizeUnit,
+    /// 配置文件中持久化的期望端口（用于识别启动冲突顺延态并避免误覆写）。
+    pub configured_port: u16,
+    /// 当前后台 Web 服务实际监听的端口。
+    pub active_port: u16,
+    /// 用户是否手动修改过端口输入框。
+    pub port_edited: bool,
     pub port_input: String,
     pub notify_on_receive: bool,
     pub auth_enabled: bool,
@@ -75,6 +89,9 @@ impl SettingsFormState {
             unlimited_size,
             max_size_input,
             size_unit,
+            configured_port: cfg.port,
+            active_port,
+            port_edited: false,
             port_input: active_port.to_string(),
             notify_on_receive: cfg.notify_on_receive,
             auth_enabled: cfg.auth_enabled,
@@ -97,8 +114,8 @@ impl SettingsFormState {
         self.general_error = None;
     }
 
-    /// 校验全部 5 项输入并构造待应用的 `AppConfig`；若存在字段校验失败则返回 `None` 并在对应字段写入错误文案。
-    pub fn validate_and_build(&mut self) -> Option<AppConfig> {
+    /// 校验全部 5 项输入并构造待应用的 `ValidatedSettings`；若存在字段校验失败则返回 `None` 并在对应字段写入错误文案。
+    pub fn validate_and_build(&mut self) -> Option<ValidatedSettings> {
         self.clear_errors();
         let mut has_error = false;
 
@@ -134,7 +151,7 @@ impl SettingsFormState {
             }
         };
 
-        let port = match self.port_input.trim().parse::<u16>() {
+        let parsed_port = match self.port_input.trim().parse::<u16>() {
             Ok(p) if p >= MIN_PORT => p,
             _ => {
                 self.port_error = Some(format!("端口号须为 {MIN_PORT} ~ 65535 之间的整数"));
@@ -153,17 +170,29 @@ impl SettingsFormState {
             return None;
         }
 
-        Some(AppConfig {
-            save_dir: self.save_dir.clone(),
-            max_upload_bytes,
-            port,
-            notify_on_receive: self.notify_on_receive,
-            auth_enabled: self.auth_enabled,
-            password: if self.auth_enabled {
-                password
-            } else {
-                String::new()
+        // Bug 修复：当启动阶段端口冲突触发自动顺延（active_port != configured_port）且用户本次未修改端口框时，
+        // 保留原配置文件中的期望端口且不强行切回被占用端口，避免用户仅改密码/目录时把临时随机端口写死进配置。
+        let fallback_untouched = !self.port_edited && self.active_port != self.configured_port;
+        let (persisted_port, should_restart_port) = if fallback_untouched {
+            (self.configured_port, false)
+        } else {
+            (parsed_port, parsed_port != self.active_port)
+        };
+
+        Some(ValidatedSettings {
+            config: AppConfig {
+                save_dir: self.save_dir.clone(),
+                max_upload_bytes,
+                port: persisted_port,
+                notify_on_receive: self.notify_on_receive,
+                auth_enabled: self.auth_enabled,
+                password: if self.auth_enabled {
+                    password
+                } else {
+                    String::new()
+                },
             },
+            should_restart_port,
         })
     }
 
@@ -294,6 +323,16 @@ impl SettingsFormState {
             .align_y(Alignment::Center),
         ]
         .spacing(6);
+        if self.active_port != self.configured_port {
+            port_card_col = port_card_col.push(
+                text(format!(
+                    "原配置端口 {} 启动时被占用，当前临时运行在 {}（未修改端口则保留原配置）",
+                    self.configured_port, self.active_port
+                ))
+                .size(11.5)
+                .color(theme::PRIMARY),
+            );
+        }
         if let Some(err) = &self.port_error {
             port_card_col = port_card_col.push(text(err).size(12).color(theme::ERROR));
         }
@@ -435,5 +474,42 @@ impl SettingsFormState {
         .height(Length::Fill)
         .style(theme::settings_shell)
         .into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn fallback_port_is_not_overwritten_unless_user_edits_port() {
+        let dir = std::env::temp_dir().join(format!(
+            "landrop-settings-test-{}",
+            crate::state::generate_random_hex(6)
+        ));
+        fs::create_dir_all(&dir).unwrap();
+
+        let cfg = AppConfig {
+            save_dir: dir.clone(),
+            port: 8080,
+            ..AppConfig::default()
+        };
+
+        // 模拟启动时 8080 冲突顺延到 54321，用户仅关闭通知而不修改端口框
+        let mut form = SettingsFormState::from_config(&cfg, 54321);
+        form.notify_on_receive = false;
+        let validated = form.validate_and_build().expect("表单校验应通过");
+        assert_eq!(validated.config.port, 8080);
+        assert!(!validated.should_restart_port);
+
+        // 用户显式输入新端口 9090 后应触发热重启并持久化新端口
+        form.port_input = "9090".to_owned();
+        form.port_edited = true;
+        let validated2 = form.validate_and_build().expect("修改端口后校验应通过");
+        assert_eq!(validated2.config.port, 9090);
+        assert!(validated2.should_restart_port);
+
+        let _ = fs::remove_dir_all(&dir);
     }
 }

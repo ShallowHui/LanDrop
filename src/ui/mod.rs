@@ -25,7 +25,7 @@ use crate::tray::{
     open_target_detached,
 };
 use crate::ui::settings_win::{
-    SETTINGS_WIN_HEIGHT, SETTINGS_WIN_WIDTH, SettingsFormState, SettingsMessage,
+    SETTINGS_WIN_HEIGHT, SETTINGS_WIN_WIDTH, SettingsFormState, SettingsMessage, ValidatedSettings,
 };
 use crate::ui::tray_menu::{MenuPage, TRAY_MENU_WIDTH, TrayMenuMessage, TrayMenuState};
 use crate::ui::upload_box::{
@@ -133,6 +133,13 @@ impl RevealStage {
     }
 }
 
+/// 保存并应用配置失败时的结构化错误分类（替代易碎的字符串包含匹配）。
+#[derive(Debug, Clone)]
+enum ApplySettingsError {
+    Port(String),
+    General(String),
+}
+
 #[derive(Debug, Clone)]
 enum Message {
     ServerStarted(Result<(u16, bool), String>),
@@ -152,7 +159,7 @@ enum Message {
     FilesPicked(Vec<PathBuf>),
     Settings(SettingsMessage),
     SaveDirPicked(Option<PathBuf>),
-    SettingsApplied(Result<AppConfig, String>),
+    SettingsApplied(Result<AppConfig, ApplySettingsError>),
     ShutdownCompleted,
     NoOp,
 }
@@ -460,13 +467,12 @@ impl LanDropDaemon {
                 self.tray.refresh_tooltip();
                 self.close_settings_window()
             }
-            Message::SettingsApplied(Err(err_msg)) => {
+            Message::SettingsApplied(Err(err)) => {
                 if let Some(win) = &mut self.settings_win {
                     win.form.saving = false;
-                    if err_msg.contains("端口") {
-                        win.form.port_error = Some(err_msg);
-                    } else {
-                        win.form.general_error = Some(err_msg);
+                    match err {
+                        ApplySettingsError::Port(msg) => win.form.port_error = Some(msg),
+                        ApplySettingsError::General(msg) => win.form.general_error = Some(msg),
                     }
                 }
                 Task::none()
@@ -737,6 +743,7 @@ impl LanDropDaemon {
             }
             SettingsMessage::PortChanged(val) => {
                 win.form.port_input = val;
+                win.form.port_edited = true;
                 win.form.port_error = None;
                 Task::none()
             }
@@ -760,23 +767,36 @@ impl LanDropDaemon {
             }
             SettingsMessage::Cancel => self.close_settings_window(),
             SettingsMessage::Save => {
-                let Some(candidate) = win.form.validate_and_build() else {
+                let Some(ValidatedSettings {
+                    config: candidate,
+                    should_restart_port,
+                }) = win.form.validate_and_build()
+                else {
                     return Task::none();
                 };
                 win.form.saving = true;
 
                 let server = Arc::clone(&self.server);
-                let current_port = self.app_state.active_port();
+                let previous_cfg = self.app_state.config();
                 Task::perform(
                     async move {
-                        // 若端口变更，先预绑定并无缝热重启；端口冲突时直接返回错误并保留原服务运行
-                        if candidate.port != current_port {
+                        // Bug 修复：先将新配置原子持久化至磁盘（失败零副作用，不惊动运行中服务）；
+                        // 若随后端口热重启失败（如端口已被占用），立即将磁盘配置回滚至旧配置，
+                        // 彻底杜绝“端口已切换但写配置失败”造成内存、磁盘与实际监听端口三者不一致。
+                        candidate
+                            .save()
+                            .map_err(|err| ApplySettingsError::General(err.to_string()))?;
+
+                        if should_restart_port {
                             let mut guard = server.lock().await;
-                            if let Some(ctrl) = guard.as_mut() {
-                                ctrl.restart_on_port(candidate.port).await?;
+                            if let Some(ctrl) = guard.as_mut()
+                                && let Err(port_err) = ctrl.restart_on_port(candidate.port).await
+                            {
+                                let _ = previous_cfg.save();
+                                return Err(ApplySettingsError::Port(port_err));
                             }
                         }
-                        candidate.save().map_err(|err| err.to_string())?;
+
                         Ok(candidate)
                     },
                     Message::SettingsApplied,
@@ -1618,27 +1638,101 @@ fn query_work_area_and_scale(anchor: Option<TrayAnchorRect>) -> (f64, f64, f64, 
     }
 }
 
+/// macOS 单块显示器的 Cocoa 逻辑几何信息（原点位于主屏左下角，Y 轴向上）。
+#[cfg(any(target_os = "macos", test))]
+#[derive(Debug, Clone, Copy)]
+struct MacScreenGeometry {
+    frame_x: f64,
+    frame_y: f64,
+    frame_w: f64,
+    frame_h: f64,
+    vis_x: f64,
+    vis_y: f64,
+    vis_w: f64,
+    vis_h: f64,
+    scale: f64,
+}
+
+/// 根据托盘图标锚区从全部 macOS 显示器中匹配目标屏幕，并换算为顶部原点物理像素工作区。
+///
+/// Bug 修复：此前 macOS 仅取 `NSScreen::mainScreen`（当前键盘焦点所在屏）且假设 `frame.origin.y == 0`，
+/// 在多显示器副屏点击菜单栏图标时会错误锚定到主屏或纵向偏移。现按 `NSScreen::screens` 首屏高度统一执行
+/// Cocoa -> 顶部原点坐标翻转，与 `tray-icon` / `winit` 多屏坐标系严格一致。
+#[cfg(any(target_os = "macos", test))]
+fn select_macos_screen_work_area(
+    anchor: Option<TrayAnchorRect>,
+    screens: &[MacScreenGeometry],
+    fallback_idx: usize,
+) -> Option<(f64, f64, f64, f64, f64)> {
+    let primary_height = screens.first()?.frame_h;
+
+    let selected = anchor
+        .and_then(|rect| {
+            screens.iter().find(|s| {
+                let scale = s.scale.max(1.0);
+                let cx = (rect.x + rect.width * 0.5) / scale;
+                let cy = (rect.y + rect.height * 0.5) / scale;
+                let left = s.frame_x;
+                let right = s.frame_x + s.frame_w;
+                let top = primary_height - (s.frame_y + s.frame_h);
+                let bottom = primary_height - s.frame_y;
+                cx >= left && cx <= right && cy >= top && cy <= bottom
+            })
+        })
+        .or_else(|| screens.get(fallback_idx))
+        .or_else(|| screens.first())?;
+
+    let scale = selected.scale.max(1.0);
+    let work_left = selected.vis_x;
+    let work_right = selected.vis_x + selected.vis_w;
+    let work_top = primary_height - (selected.vis_y + selected.vis_h);
+    let work_bottom = primary_height - selected.vis_y;
+
+    Some((
+        work_left * scale,
+        work_top * scale,
+        work_right * scale,
+        work_bottom * scale,
+        scale,
+    ))
+}
+
 #[cfg(target_os = "macos")]
-fn query_work_area_and_scale(_anchor: Option<TrayAnchorRect>) -> (f64, f64, f64, f64, f64) {
+fn query_work_area_and_scale(anchor: Option<TrayAnchorRect>) -> (f64, f64, f64, f64, f64) {
     use objc2_app_kit::NSScreen;
     use objc2_foundation::MainThreadMarker;
 
-    if let Some(mtm) = MainThreadMarker::new()
-        && let Some(screen) = NSScreen::mainScreen(mtm)
-    {
-        let frame = screen.frame();
-        let visible = screen.visibleFrame();
-        let scale = screen.backingScaleFactor();
-        // macOS Cocoa 坐标系原点在左下角，转换为顶部原点逻辑坐标后再乘 scale 匹配统一换算公式
-        let top_bar_height =
-            (frame.size.height - (visible.origin.y + visible.size.height)).max(24.0);
-        return (
-            visible.origin.x * scale,
-            top_bar_height * scale,
-            (visible.origin.x + visible.size.width) * scale,
-            (frame.size.height - visible.origin.y) * scale,
-            scale,
-        );
+    if let Some(mtm) = MainThreadMarker::new() {
+        let ns_screens = NSScreen::screens(mtm).to_vec();
+        let main_frame = NSScreen::mainScreen(mtm).map(|s| s.frame());
+        let mut fallback_idx = 0usize;
+        let mut geometries = Vec::with_capacity(ns_screens.len());
+
+        for (idx, screen) in ns_screens.iter().enumerate() {
+            let frame = screen.frame();
+            let visible = screen.visibleFrame();
+            if let Some(mf) = main_frame
+                && (frame.origin.x - mf.origin.x).abs() < 0.5
+                && (frame.origin.y - mf.origin.y).abs() < 0.5
+            {
+                fallback_idx = idx;
+            }
+            geometries.push(MacScreenGeometry {
+                frame_x: frame.origin.x,
+                frame_y: frame.origin.y,
+                frame_w: frame.size.width,
+                frame_h: frame.size.height,
+                vis_x: visible.origin.x,
+                vis_y: visible.origin.y,
+                vis_w: visible.size.width,
+                vis_h: visible.size.height,
+                scale: screen.backingScaleFactor(),
+            });
+        }
+
+        if let Some(work_area) = select_macos_screen_work_area(anchor, &geometries, fallback_idx) {
+            return work_area;
+        }
     }
 
     (0.0, 28.0, 1440.0, 900.0, 1.0)
@@ -1700,5 +1794,65 @@ mod tests {
         );
         assert!(pos.x + UPLOAD_BOX_WIDTH <= 1440.0);
         assert!((pos.y - 36.0).abs() < 1.0);
+    }
+
+    #[test]
+    fn selects_secondary_macos_screen_matching_tray_anchor() {
+        let screens = [
+            // 主屏：1440×900 @2x，菜单栏 28pt
+            MacScreenGeometry {
+                frame_x: 0.0,
+                frame_y: 0.0,
+                frame_w: 1440.0,
+                frame_h: 900.0,
+                vis_x: 0.0,
+                vis_y: 0.0,
+                vis_w: 1440.0,
+                vis_h: 872.0,
+                scale: 2.0,
+            },
+            // 右侧副屏：1920×1080 @1x，相对主屏纵向偏移 -100pt，菜单栏 25pt
+            MacScreenGeometry {
+                frame_x: 1440.0,
+                frame_y: -100.0,
+                frame_w: 1920.0,
+                frame_h: 1080.0,
+                vis_x: 1440.0,
+                vis_y: -100.0,
+                vis_w: 1920.0,
+                vis_h: 1055.0,
+                scale: 1.0,
+            },
+        ];
+
+        // 副屏菜单栏右上角图标（顶部原点坐标：x=3200, y=-80）
+        let secondary_anchor = TrayAnchorRect {
+            x: 3200.0,
+            y: -80.0,
+            width: 28.0,
+            height: 24.0,
+        };
+        let (wl, wt, wr, wb, scale) =
+            select_macos_screen_work_area(Some(secondary_anchor), &screens, 0)
+                .expect("应匹配到右侧副屏");
+        assert!((scale - 1.0).abs() < 1e-6);
+        assert!((wl - 1440.0).abs() < 1e-6);
+        assert!((wr - 3360.0).abs() < 1e-6);
+        assert!((wt - (-55.0)).abs() < 1e-6);
+        assert!((wb - 1000.0).abs() < 1e-6);
+
+        let pos = compute_anchored_point(
+            Some(secondary_anchor),
+            wl,
+            wt,
+            wr,
+            wb,
+            scale,
+            UPLOAD_BOX_WIDTH,
+            UPLOAD_BOX_HEIGHT,
+            true,
+        );
+        assert!(pos.x >= 1450.0 && pos.x + UPLOAD_BOX_WIDTH <= 3350.0);
+        assert!((pos.y - (-47.0)).abs() < 1.0);
     }
 }
