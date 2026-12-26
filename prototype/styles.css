@@ -1,0 +1,2024 @@
+/* ==========================================================================
+   LanDrop Interactive Prototype — Frosted Glass + Material Design 3 (Light)
+   ========================================================================== */
+
+:root {
+  /* Base Light Palette & Glass Tokens */
+  --md-canvas: #EEF3FB;
+  --glass-surface-strong: rgba(255, 255, 255, 0.72);
+  --glass-surface: rgba(255, 255, 255, 0.58);
+  --glass-surface-soft: rgba(255, 255, 255, 0.44);
+  --glass-surface-well: rgba(255, 255, 255, 0.64);
+  --glass-surface-hover: rgba(255, 255, 255, 0.84);
+  --glass-menu: rgba(252, 254, 255, 0.76);
+
+  --glass-border-light: rgba(255, 255, 255, 0.86);
+  --glass-border-outer: rgba(148, 163, 184, 0.28);
+  --glass-divider: rgba(148, 163, 184, 0.22);
+
+  --glass-blur-lg: blur(26px) saturate(185%);
+  --glass-blur-md: blur(18px) saturate(175%);
+
+  /* Accent & Semantic Colors */
+  --md-primary: #0B57D0;
+  --md-primary-hover: #0842A0;
+  --md-primary-glass: rgba(11, 87, 208, 0.11);
+  --md-primary-container: rgba(211, 227, 253, 0.78);
+  --md-on-primary: #FFFFFF;
+  --md-on-primary-container: #041E49;
+
+  /* Golden Crystal Brand Accents */
+  --crystal-gold-soft: rgba(245, 158, 11, 0.14);
+  --crystal-gold-border: rgba(217, 119, 6, 0.28);
+
+  --md-on-surface: #18202C;
+  --md-on-surface-variant: #475263;
+  --md-muted: #687385;
+  --md-outline: #7C8798;
+  --md-outline-soft: rgba(148, 163, 184, 0.44);
+
+  --md-error: #BA1A1A;
+  --md-error-bg: rgba(252, 234, 232, 0.82);
+  --md-error-text: #690005;
+
+  --md-success: #137333;
+  --md-success-bg: rgba(228, 245, 233, 0.84);
+  --md-success-text: #0A3818;
+
+  /* Typography */
+  --font-sans: "Google Sans", "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "SF Mono", Consolas, monospace;
+
+  /* Shape Scale */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-2xl: 26px;
+  --radius-pill: 9999px;
+
+  /* Frosted Glass Specular Rim + Ambient Elevation Shadows */
+  --shadow-glass-card:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+    0 12px 32px -8px rgba(15, 23, 42, 0.08),
+    0 2px 6px rgba(15, 23, 42, 0.03);
+
+  --shadow-glass-flyout:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 22px 48px -10px rgba(15, 23, 42, 0.18),
+    0 6px 18px -4px rgba(15, 23, 42, 0.08),
+    0 0 0 1px rgba(148, 163, 184, 0.28);
+
+  --shadow-glass-menu:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 16px 36px -6px rgba(15, 23, 42, 0.16),
+    0 4px 10px -2px rgba(15, 23, 42, 0.07),
+    0 0 0 1px rgba(148, 163, 184, 0.3);
+
+  --shadow-glass-dialog:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 28px 64px -12px rgba(15, 23, 42, 0.22),
+    0 8px 22px -6px rgba(15, 23, 42, 0.09),
+    0 0 0 1px rgba(148, 163, 184, 0.3);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--md-canvas);
+  color: var(--md-on-surface);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  color-scheme: light;
+}
+
+button,
+input {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Prototype Top Switcher Bar (Frosted Glass Header)
+   ========================================================================== */
+
+.proto-bar {
+  height: 52px;
+  padding: 0 20px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: var(--glass-blur-md);
+  -webkit-backdrop-filter: var(--glass-blur-md);
+  border-bottom: 1px solid var(--glass-divider);
+  box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.proto-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.proto-logo-mini {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 2px 5px rgba(217, 119, 6, 0.28));
+}
+
+.proto-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--md-on-surface);
+  letter-spacing: -0.01em;
+}
+
+.proto-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: #92400E;
+  background: linear-gradient(135deg, rgba(254, 243, 199, 0.85), rgba(253, 230, 138, 0.7));
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+}
+
+.proto-tabs {
+  display: inline-flex;
+  background: rgba(235, 241, 250, 0.7);
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.proto-tab {
+  border: 0;
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  padding: 5px 15px;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.proto-tab:hover {
+  color: var(--md-on-surface);
+}
+
+.proto-tab.is-active {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--md-primary);
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.proto-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seg-group {
+  display: inline-flex;
+  background: rgba(235, 241, 250, 0.68);
+  padding: 2px;
+  border: 1px solid var(--glass-divider);
+  border-radius: var(--radius-pill);
+}
+
+.seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  padding: 4px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 130ms ease;
+}
+
+.seg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.seg-btn.is-active {
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--md-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.pure-web-return {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 200;
+  border: 1px solid var(--glass-border-light);
+  background: rgba(255, 255, 255, 0.75);
+  backdrop-filter: var(--glass-blur-md);
+  -webkit-backdrop-filter: var(--glass-blur-md);
+  color: var(--md-on-surface);
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-glass-menu);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 140ms ease;
+}
+
+.pure-web-return:hover {
+  background: rgba(255, 255, 255, 0.92);
+  transform: translateY(-1px);
+}
+
+/* ==========================================================================
+   Workbench Split Grid
+   ========================================================================== */
+
+.workbench {
+  height: calc(100vh - 52px);
+  display: grid;
+  grid-template-columns: minmax(450px, 44%) 1fr;
+  overflow: hidden;
+}
+
+body.mode-desktop-only .workbench {
+  grid-template-columns: 1fr;
+}
+
+body.mode-desktop-only .visitor-stage {
+  display: none;
+}
+
+body.mode-pure-web .proto-bar,
+body.mode-pure-web .host-stage {
+  display: none;
+}
+
+body.mode-pure-web .workbench {
+  height: 100vh;
+  grid-template-columns: 1fr;
+}
+
+body.mode-pure-web .visitor-stage {
+  padding: 0;
+}
+
+body.mode-pure-web .browser-frame {
+  border-radius: 0;
+  border: 0;
+  box-shadow: none;
+  max-width: none;
+  height: 100%;
+}
+
+body.mode-pure-web .browser-chrome {
+  display: none;
+}
+
+/* ==========================================================================
+   LEFT STAGE: Rich Daylight Wallpaper + Frosted Glass Native Desktop UI
+   ========================================================================== */
+
+.host-stage {
+  position: relative;
+  /* Rich multi-hue daylight wallpaper so frosted glass blur visibly refracts color */
+  background:
+    radial-gradient(circle at 82% 76%, rgba(251, 191, 36, 0.34) 0%, transparent 42%),
+    radial-gradient(circle at 74% 22%, rgba(96, 165, 250, 0.42) 0%, transparent 46%),
+    radial-gradient(circle at 22% 74%, rgba(129, 140, 248, 0.32) 0%, transparent 48%),
+    radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.30) 0%, transparent 45%),
+    linear-gradient(135deg, #DCE8FA 0%, #E7EEF9 48%, #DFEAFA 100%);
+  border-right: 1px solid var(--glass-divider);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Decorative organic wallpaper light ribbons behind frosted windows */
+.host-stage::before {
+  content: "";
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.28) 0%, rgba(147, 197, 253, 0.08) 65%, transparent 100%);
+  bottom: 24px;
+  right: 36px;
+  pointer-events: none;
+}
+
+.host-stage::after {
+  content: "";
+  position: absolute;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.24) 0%, rgba(253, 224, 71, 0.06) 65%, transparent 100%);
+  top: 38px;
+  right: 90px;
+  pointer-events: none;
+}
+
+/* macOS Frosted Vibrancy Menu Bar */
+.macos-menubar {
+  height: 30px;
+  padding: 0 14px;
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: var(--glass-blur-md);
+  -webkit-backdrop-filter: var(--glass-blur-md);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #1D1D1F;
+  z-index: 40;
+}
+
+.host-stage.os-macos .macos-menubar {
+  display: flex;
+}
+
+.host-stage.os-macos .win-taskbar {
+  display: none;
+}
+
+.macos-left,
+.macos-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.macos-sys-icons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #1D1D1F;
+}
+
+/* Windows 11 Acrylic Frosted Taskbar */
+.win-taskbar {
+  height: 46px;
+  padding: 0 12px;
+  background: rgba(246, 250, 255, 0.62);
+  backdrop-filter: var(--glass-blur-lg);
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+  border-top: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  z-index: 40;
+}
+
+.win-taskbar-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.win-start-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+.win-search-pill {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--md-muted);
+}
+
+.win-tray-area {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.win-status-cluster {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  height: 32px;
+  border-radius: 6px;
+  color: #2D3644;
+}
+
+/* Pure Golden Magic Crystal Tray Icon Button (NO TEXT on Tray!) */
+.tray-icon-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  transition: background-color 140ms ease, box-shadow 140ms ease, transform 120ms ease;
+}
+
+.tray-icon-btn svg {
+  filter: drop-shadow(0 1px 3px rgba(180, 83, 9, 0.32));
+  transition: transform 150ms ease;
+}
+
+.tray-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.tray-icon-btn:hover svg {
+  transform: scale(1.07);
+}
+
+.tray-icon-btn.is-open {
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+.macos-menubar .tray-icon-btn {
+  width: 28px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.sys-clock {
+  font-size: 11px;
+  color: #2D3644;
+  text-align: right;
+  line-height: 1.25;
+  padding-left: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frosted Glass Simulator Floating Dock */
+.desktop-canvas {
+  flex: 1;
+  position: relative;
+  padding: 16px;
+  z-index: 2;
+}
+
+.sim-floating-dock {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: var(--glass-blur-md);
+  -webkit-backdrop-filter: var(--glass-blur-md);
+  border: 1px solid var(--glass-border-light);
+  box-shadow: var(--shadow-glass-card);
+  border-radius: var(--radius-lg);
+  padding: 11px 13px;
+  max-width: 344px;
+}
+
+.sim-dock-caption {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--md-on-surface-variant);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sim-dock-caption::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #FBBF24, #D97706);
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.55);
+}
+
+.sim-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sim-chip {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.68);
+  color: var(--md-on-surface);
+  border-radius: var(--radius-pill);
+  padding: 4px 11px;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: all 130ms ease;
+}
+
+.sim-chip:hover {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(11, 87, 208, 0.35);
+  color: var(--md-primary);
+}
+
+/* ==========================================================================
+   SURFACE 1: Frosted Glass Left-Click Pure Upload Flyout (Fixed, Non-Draggable)
+   ========================================================================== */
+
+.native-upload-box {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  width: 328px;
+  height: 256px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.74) 0%, rgba(248, 251, 255, 0.56) 100%);
+  backdrop-filter: var(--glass-blur-lg);
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+  border: 1px solid var(--glass-border-light);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-glass-flyout);
+  display: flex;
+  flex-direction: column;
+  z-index: 45;
+  overflow: hidden;
+  animation: flyoutEnterWin 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.host-stage.os-macos .native-upload-box {
+  bottom: auto;
+  top: 8px;
+  right: 48px;
+  animation: flyoutEnterMac 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes flyoutEnterWin {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes flyoutEnterMac {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.upload-box-header {
+  height: 44px;
+  padding: 0 10px 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.upload-box-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--md-on-surface);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.upload-box-brand svg {
+  filter: drop-shadow(0 2px 4px rgba(217, 119, 6, 0.28));
+}
+
+.icon-close-btn {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 130ms ease, color 130ms ease;
+}
+
+.icon-close-btn:hover {
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--md-on-surface);
+}
+
+.upload-box-body {
+  flex: 1;
+  padding: 0 14px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pure-dropzone {
+  flex: 1;
+  border: 1.5px dashed rgba(11, 87, 208, 0.28);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.42) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.pure-dropzone:hover {
+  border-color: var(--md-primary);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.pure-dropzone.is-dragover {
+  border: 2px solid var(--md-primary);
+  background: var(--md-primary-container);
+}
+
+.dropzone-emblem {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--md-primary);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 6px 16px rgba(11, 87, 208, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2px;
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms ease, color 150ms ease;
+}
+
+.pure-dropzone:hover .dropzone-emblem {
+  transform: translateY(-2px);
+}
+
+.pure-dropzone.is-dragover .dropzone-emblem {
+  background: var(--md-primary);
+  color: #FFFFFF;
+  transform: scale(1.06);
+}
+
+.dropzone-primary-text {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--md-on-surface);
+  margin: 0;
+}
+
+.dropzone-action-hint {
+  font-size: 12px;
+  color: var(--md-on-surface-variant);
+  margin: 0;
+}
+
+.dropzone-action-link {
+  color: var(--md-primary);
+  font-weight: 600;
+}
+
+.upload-box-status {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  color: var(--md-on-surface-variant);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+
+.upload-box-status.is-success {
+  background: var(--md-success-bg);
+  border-color: rgba(19, 115, 51, 0.2);
+  color: var(--md-success-text);
+  font-weight: 500;
+}
+
+.upload-box-status.is-error {
+  background: var(--md-error-bg);
+  border-color: rgba(186, 26, 26, 0.2);
+  color: var(--md-error-text);
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   SURFACE 2: Frosted Glass Native Right-Click Context Menu
+   ========================================================================== */
+
+.native-context-menu {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  width: 250px;
+  background: var(--glass-menu);
+  backdrop-filter: var(--glass-blur-lg);
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+  border: 1px solid var(--glass-border-light);
+  border-radius: 13px;
+  box-shadow: var(--shadow-glass-menu);
+  padding: 6px;
+  z-index: 55;
+  font-size: 13px;
+  color: var(--md-on-surface);
+  animation: flyoutEnterWin 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.host-stage.os-macos .native-context-menu {
+  bottom: auto;
+  top: 8px;
+  right: 48px;
+  border-radius: 11px;
+  animation: flyoutEnterMac 120ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.ctx-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--md-on-surface);
+  padding: 7px 10px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 90ms ease;
+}
+
+.ctx-item-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ctx-item-icon {
+  color: var(--md-on-surface-variant);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.ctx-item:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.ctx-item:hover:not(:disabled) .ctx-item-icon {
+  color: var(--md-primary);
+}
+
+.host-stage.os-macos .ctx-item:hover:not(:disabled) {
+  background: rgba(11, 87, 208, 0.88);
+  color: #FFFFFF;
+}
+
+.host-stage.os-macos .ctx-item:hover:not(:disabled) .ctx-hint,
+.host-stage.os-macos .ctx-item:hover:not(:disabled) .ctx-mono,
+.host-stage.os-macos .ctx-item:hover:not(:disabled) .ctx-item-icon,
+.host-stage.os-macos .ctx-item:hover:not(:disabled) .ctx-file-size {
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.ctx-item:disabled {
+  color: var(--md-muted);
+  opacity: 0.65;
+  cursor: default;
+}
+
+.ctx-label-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ctx-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--md-primary);
+}
+
+.ctx-hint {
+  font-size: 11px;
+  color: var(--md-muted);
+}
+
+.ctx-divider {
+  height: 1px;
+  background: var(--glass-divider);
+  margin: 5px 6px;
+}
+
+.ctx-danger,
+.ctx-danger .ctx-item-icon {
+  color: var(--md-error);
+}
+
+.ctx-submenu-parent {
+  position: relative;
+}
+
+.ctx-submenu {
+  position: absolute;
+  right: calc(100% + 5px);
+  bottom: -6px;
+  width: 248px;
+  background: var(--glass-menu);
+  backdrop-filter: var(--glass-blur-lg);
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+  border: 1px solid var(--glass-border-light);
+  border-radius: 13px;
+  box-shadow: var(--shadow-glass-menu);
+  padding: 6px;
+  display: none;
+  z-index: 56;
+}
+
+.ctx-submenu::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -10px;
+  width: 12px;
+}
+
+.host-stage.os-macos .ctx-submenu {
+  bottom: auto;
+  top: -6px;
+}
+
+/* Bug 修复：移除纯 CSS 的 `.ctx-submenu-parent:hover .ctx-submenu` 规则，统一仅由 `.is-expanded` 控制展开。
+   原因：点击子菜单内的“清空全部共享”时，菜单在鼠标仍位于 `.ctx-submenu-parent` 内时被设为 `display: none`，
+   浏览器会残留陈旧的 `:hover` 伪类状态，导致下次再右键打开菜单时子菜单被自动展开。 */
+.ctx-submenu-parent.is-expanded .ctx-submenu {
+  display: block;
+}
+
+.ctx-sub-header {
+  padding: 5px 10px 4px;
+  font-size: 11px;
+  color: var(--md-muted);
+  font-weight: 600;
+}
+
+.ctx-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 158px;
+}
+
+.ctx-file-size {
+  font-size: 11px;
+  color: var(--md-muted);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   SURFACE 3: Frosted Glass Unified Settings Window
+   ========================================================================== */
+
+.native-settings-win {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 448px;
+  max-width: calc(100% - 28px);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.78) 0%, rgba(245, 249, 255, 0.62) 100%);
+  backdrop-filter: var(--glass-blur-lg);
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+  border: 1px solid var(--glass-border-light);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-glass-dialog);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.settings-win-header {
+  padding: 15px 14px 13px 20px;
+  border-bottom: 1px solid var(--glass-divider);
+  background: rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-header-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 6px rgba(11, 87, 208, 0.1);
+  color: var(--md-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.settings-win-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--md-on-surface);
+}
+
+.settings-win-body {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 68vh;
+  overflow-y: auto;
+}
+
+.setting-card {
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.setting-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setting-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.setting-icon-box {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--md-primary);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.setting-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--md-on-surface);
+  line-height: 1.3;
+}
+
+.setting-desc {
+  font-size: 11.5px;
+  color: var(--md-muted);
+  margin: 2px 0 0 0;
+  line-height: 1.35;
+}
+
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.m3-input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--md-outline-soft);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.84);
+  color: var(--md-on-surface);
+  font-size: 13.5px;
+  outline: none;
+  transition: border-color 130ms ease, box-shadow 130ms ease, background-color 130ms ease;
+}
+
+.input-row > .m3-input {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.m3-input:focus {
+  background: rgba(255, 255, 255, 0.96);
+  border-color: var(--md-primary);
+  box-shadow: 0 0 0 3px rgba(11, 87, 208, 0.14);
+}
+
+.m3-input[readonly] {
+  background: rgba(255, 255, 255, 0.68);
+  color: var(--md-on-surface-variant);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.m3-input:disabled {
+  background: rgba(226, 232, 240, 0.55);
+  color: var(--md-muted);
+  cursor: not-allowed;
+}
+
+.field-error {
+  font-size: 12px;
+  color: var(--md-error);
+  font-weight: 500;
+  margin: 0;
+}
+
+/* Material Design 3 Switch */
+.m3-switch {
+  position: relative;
+  width: 46px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid var(--md-outline);
+  background: rgba(226, 232, 240, 0.72);
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.m3-switch-thumb {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--md-outline);
+  color: transparent;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), background-color 160ms ease, width 160ms ease, height 160ms ease;
+}
+
+.m3-switch[aria-checked="true"] {
+  background: var(--md-primary);
+  border-color: var(--md-primary);
+}
+
+.m3-switch[aria-checked="true"] .m3-switch-thumb {
+  background: #FFFFFF;
+  color: var(--md-primary);
+  width: 20px;
+  height: 20px;
+  left: 2px;
+  transform: translate(19px, -50%);
+}
+
+.settings-win-footer {
+  padding: 12px 18px;
+  background: rgba(255, 255, 255, 0.46);
+  border-top: 1px solid var(--glass-divider);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Material 3 + Glass Buttons */
+.m3-btn {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  transition: all 140ms ease;
+  white-space: nowrap;
+}
+
+.m3-btn-filled {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  box-shadow: 0 4px 12px rgba(11, 87, 208, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.m3-btn-filled:hover {
+  background: var(--md-primary-hover);
+  box-shadow: 0 6px 16px rgba(11, 87, 208, 0.3);
+}
+
+.m3-btn-tonal {
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--md-primary);
+  border: 1px solid rgba(11, 87, 208, 0.18);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.m3-btn-tonal:hover {
+  background: var(--md-primary);
+  border-color: var(--md-primary);
+  color: #FFFFFF;
+}
+
+.m3-btn-outlined {
+  background: rgba(255, 255, 255, 0.74);
+  color: var(--md-primary);
+  border: 1px solid var(--md-outline-soft);
+}
+
+.m3-btn-outlined:hover {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: var(--md-primary);
+}
+
+.m3-btn-text {
+  background: transparent;
+  color: var(--md-on-surface-variant);
+}
+
+.m3-btn-text:hover {
+  background: rgba(255, 255, 255, 0.65);
+  color: var(--md-on-surface);
+}
+
+/* Host Received Folder Preview & Frosted OS Notification */
+.received-folder-modal {
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  width: 348px;
+  max-width: calc(100% - 32px);
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: var(--glass-blur-lg);
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+  border: 1px solid var(--glass-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-glass-flyout);
+  z-index: 48;
+  overflow: hidden;
+}
+
+.folder-modal-head {
+  padding: 11px 12px 11px 16px;
+  background: rgba(255, 255, 255, 0.45);
+  border-bottom: 1px solid var(--glass-divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.folder-path-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--md-muted);
+}
+
+.folder-file-list {
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.folder-file-row {
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  background: rgba(255, 255, 255, 0.64);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+}
+
+.folder-file-row.is-highlighted {
+  background: var(--md-success-bg);
+  border-color: rgba(19, 115, 51, 0.22);
+  color: var(--md-success-text);
+  font-weight: 600;
+}
+
+.os-notification {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  width: 318px;
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: var(--glass-blur-lg);
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+  border: 1px solid var(--glass-border-light);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-glass-flyout);
+  padding: 13px 15px;
+  z-index: 58;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  animation: flyoutEnterWin 160ms ease;
+}
+
+.host-stage.os-macos .os-notification {
+  bottom: auto;
+  top: 12px;
+  right: 14px;
+}
+
+.os-notif-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--md-success-bg);
+  color: var(--md-success);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.os-notif-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.os-notif-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--md-on-surface);
+  margin: 0 0 2px 0;
+}
+
+.os-notif-body {
+  font-size: 12px;
+  color: var(--md-on-surface-variant);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.os-notif-cta {
+  font-size: 11.5px;
+  color: var(--md-primary);
+  font-weight: 600;
+  margin-top: 4px;
+  display: inline-block;
+}
+
+.host-mini-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  background: rgba(24, 32, 44, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  z-index: 59;
+  pointer-events: none;
+}
+
+.service-stopped-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(238, 243, 251, 0.72);
+  backdrop-filter: var(--glass-blur-md);
+  -webkit-backdrop-filter: var(--glass-blur-md);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  padding: 24px;
+}
+
+/* ==========================================================================
+   RIGHT STAGE: LAN Visitor Browser Container
+   ========================================================================== */
+
+.visitor-stage {
+  background: #E2EAF6;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.browser-frame {
+  width: 100%;
+  height: 100%;
+  background: var(--md-canvas);
+  border-radius: var(--radius-xl);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.09), 0 0 0 1px rgba(148, 163, 184, 0.25);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: max-width 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.browser-frame.is-mobile-viewport {
+  max-width: 392px;
+}
+
+.browser-chrome {
+  height: 40px;
+  padding: 0 14px;
+  background: rgba(246, 249, 254, 0.86);
+  border-bottom: 1px solid var(--glass-divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.browser-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.browser-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #CBD5E1;
+}
+
+.browser-url-bar {
+  flex: 1;
+  max-width: 380px;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid var(--glass-divider);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--md-on-surface-variant);
+}
+
+.browser-device-tag {
+  font-size: 11px;
+  color: var(--md-muted);
+  font-weight: 500;
+}
+
+/* ==========================================================================
+   SURFACE 4: LAN Web Portal UI — Luminous Frosted Glass (Light Theme)
+   ========================================================================== */
+
+.portal-root {
+  position: relative;
+  flex: 1;
+  overflow-y: auto;
+  /* Soft ambient golden-crystal & sky-sapphire light blooms behind glass cards */
+  background:
+    radial-gradient(circle at 14% 16%, rgba(251, 191, 36, 0.24) 0%, transparent 40%),
+    radial-gradient(circle at 86% 14%, rgba(56, 189, 248, 0.25) 0%, transparent 44%),
+    radial-gradient(circle at 72% 84%, rgba(99, 102, 241, 0.18) 0%, transparent 46%),
+    radial-gradient(circle at 22% 82%, rgba(96, 165, 250, 0.20) 0%, transparent 45%),
+    linear-gradient(160deg, #EAF1FC 0%, #F2F6FD 50%, #E8F0FB 100%);
+  display: flex;
+  flex-direction: column;
+}
+
+.portal-appbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 66px;
+  padding: 0 28px;
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: var(--glass-blur-lg);
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.portal-logo-group {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.portal-logo-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.85), rgba(254, 243, 199, 0.52));
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.18), inset 0 1px 0 #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.portal-logo-mark svg {
+  filter: drop-shadow(0 2px 5px rgba(180, 83, 9, 0.3));
+}
+
+.portal-brand-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.portal-app-name {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--md-on-surface);
+  line-height: 1.2;
+}
+
+.portal-host-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--md-muted);
+}
+
+.portal-status-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sse-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 13px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--md-on-surface-variant);
+}
+
+.sse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16A34A;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+}
+
+.sse-pill.is-offline .sse-dot {
+  background: var(--md-error);
+  box-shadow: 0 0 0 3px rgba(186, 26, 26, 0.16);
+}
+
+/* Frosted Glass Password Auth Gate */
+.portal-auth-screen {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.portal-auth-card {
+  width: 100%;
+  max-width: 420px;
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.74) 0%, rgba(255, 255, 255, 0.54) 100%);
+  backdrop-filter: var(--glass-blur-lg);
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+  border: 1px solid var(--glass-border-light);
+  box-shadow: var(--shadow-glass-card), 0 0 0 1px var(--glass-border-outer);
+  border-radius: var(--radius-2xl);
+  padding: 34px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.portal-auth-input {
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 13px;
+  font-size: 14.5px;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.auth-icon-circle {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 4px 12px rgba(11, 87, 208, 0.12);
+  color: var(--md-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-heading {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--md-on-surface);
+  letter-spacing: -0.01em;
+}
+
+.auth-sub {
+  margin: -8px 0 0 0;
+  font-size: 13px;
+  color: var(--md-on-surface-variant);
+}
+
+/* Main Workspace Two-Card Frosted Glass Grid */
+.portal-main {
+  width: 100%;
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 26px 28px 36px;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.browser-frame.is-mobile-viewport .portal-appbar {
+  padding: 0 16px;
+}
+
+.browser-frame.is-mobile-viewport .portal-main {
+  grid-template-columns: 1fr;
+  padding: 16px;
+  gap: 16px;
+}
+
+@media (max-width: 880px) {
+  .portal-main {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+}
+
+.portal-card {
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.46) 100%);
+  backdrop-filter: var(--glass-blur-lg);
+  -webkit-backdrop-filter: var(--glass-blur-lg);
+  border: 1px solid var(--glass-border-light);
+  box-shadow: var(--shadow-glass-card), 0 0 0 1px rgba(148, 163, 184, 0.18);
+  border-radius: var(--radius-2xl);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.card-header-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow: 0 3px 10px rgba(11, 87, 208, 0.1);
+  color: var(--md-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--md-on-surface);
+}
+
+.card-subtitle {
+  margin: 1px 0 0 0;
+  font-size: 12px;
+  color: var(--md-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tonal-pill-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  color: var(--md-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Module 1: Frosted Glass File Rows */
+.shared-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.shared-empty {
+  padding: 42px 20px;
+  background: rgba(255, 255, 255, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: var(--radius-lg);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--md-muted);
+}
+
+.shared-empty-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--md-muted);
+  border: 1px solid #FFFFFF;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.shared-item {
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.025);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: all 140ms ease;
+}
+
+.shared-item:hover {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(11, 87, 208, 0.25);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+}
+
+.shared-file-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.file-cat-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cat-doc {
+  background: rgba(252, 232, 230, 0.85);
+  color: #C5221F;
+}
+
+.cat-media {
+  background: rgba(237, 231, 246, 0.85);
+  color: #5E35B1;
+}
+
+.cat-sheet {
+  background: rgba(230, 244, 234, 0.85);
+  color: #137333;
+}
+
+.cat-image {
+  background: rgba(224, 242, 254, 0.85);
+  color: #0369A1;
+}
+
+.cat-archive {
+  background: rgba(254, 243, 199, 0.88);
+  color: #B45309;
+}
+
+.cat-default {
+  background: rgba(232, 240, 254, 0.85);
+  color: #0B57D0;
+}
+
+.file-text-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.file-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--md-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-sub {
+  font-size: 12px;
+  color: var(--md-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Module 2: Frosted Glass Visitor Upload Dropzone & Queue */
+.portal-dropzone {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.42) 100%);
+  border: 1.5px dashed rgba(11, 87, 208, 0.28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  border-radius: var(--radius-xl);
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 11px;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.portal-dropzone:hover {
+  border-color: var(--md-primary);
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.portal-dropzone.is-dragover {
+  border: 2px solid var(--md-primary);
+  background: var(--md-primary-container);
+}
+
+.portal-dropzone:hover .dropzone-emblem {
+  transform: translateY(-2px);
+}
+
+.privacy-banner {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+  color: var(--md-on-surface-variant);
+}
+
+.privacy-banner svg {
+  color: var(--md-primary);
+  flex-shrink: 0;
+}
+
+.portal-upload-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.queue-card {
+  background: rgba(255, 255, 255, 0.64);
+  border: 1px solid rgba(255, 255, 255, 0.86);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.queue-card.is-done {
+  background: rgba(236, 250, 240, 0.78);
+  border-color: rgba(187, 232, 200, 0.9);
+}
+
+.queue-card.is-error {
+  background: rgba(255, 242, 240, 0.82);
+  border-color: rgba(245, 194, 192, 0.9);
+}
+
+.queue-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.queue-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--md-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.queue-status-tag {
+  font-size: 11.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.queue-status-tag.st-uploading {
+  color: var(--md-primary);
+}
+
+.queue-status-tag.st-done {
+  color: var(--md-success);
+}
+
+.queue-status-tag.st-error {
+  color: var(--md-error);
+}
+
+.progress-track {
+  width: 100%;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: rgba(203, 213, 225, 0.6);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--md-primary);
+  transition: width 90ms linear;
+}
+
+.queue-card.is-done .progress-fill {
+  background: var(--md-success);
+}
+
+.queue-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--md-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cancel-link-btn {
+  border: 0;
+  background: transparent;
+  color: var(--md-error);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.cancel-link-btn:hover {
+  text-decoration: underline;
+}
