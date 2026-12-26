@@ -1,0 +1,18 @@
+# Rust build artifacts
+/target
+
+# Packaging outputs
+/dist
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Temporary files
+*.part
+*.log

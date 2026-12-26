@@ -1,0 +1,65 @@
+[package]
+name = "lan-drop"
+version = "0.1.0"
+edition = "2024"
+description = "极致轻量、常驻系统托盘的跨平台局域网文件传输桌面软件"
+license = "MIT"
+
+[dependencies]
+# 桌面按需纯 CPU 2D 软件渲染 GUI（关闭 default-features，彻底排除 wgpu/DX12/Vulkan/Metal 驱动开销）
+iced = { version = "0.14", default-features = false, features = ["tiny-skia", "tokio", "svg", "crisp"] }
+
+# 原生系统托盘、原生菜单与系统级零开销毛玻璃合成
+tray-icon = { version = "0.29", default-features = false }
+muda = { version = "0.22", default-features = false }
+window-vibrancy = "0.9"
+
+# 异步运行时与高性能嵌入式 Web 服务
+tokio = { version = "1", features = ["rt-multi-thread", "net", "fs", "io-util", "sync", "time", "macros"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "multipart", "tokio"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["fs"] }
+tokio-util = { version = "0.7", features = ["io"] }
+futures-util = "0.3"
+
+# 系统原生文件/目录对话框、剪贴板、打开目录与标准路径
+rfd = { version = "0.18", default-features = false }
+arboard = { version = "3.4", default-features = false }
+open = "5.3"
+dirs = "6.0"
+network-interface = "2.0"
+
+# 配置序列化与安全工具
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+subtle = "2.6"
+rand = "0.9"
+percent-encoding = "2.3"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+tauri-winrt-notification = "0.9"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-app-kit = "0.3"
+
+[target.'cfg(target_os = "windows")'.build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+http-body-util = "0.1"
+png = "0.17"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"
