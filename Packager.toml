@@ -1,0 +1,39 @@
+name = "lan-drop"
+product-name = "LanDrop"
+version = "0.1.0"
+identifier = "com.landrop.app"
+publisher = "LanDrop"
+description = "极致轻量、常驻系统托盘的跨平台局域网文件传输桌面软件"
+out-dir = "./dist"
+binaries-dir = "./target/release"
+icons = [
+  "assets/icons/icon-32.png",
+  "assets/icons/icon-64.png",
+  "assets/icons/icon-128.png",
+  "assets/icons/icon-256.png",
+  "assets/icons/icon-512.png",
+  "assets/icons/icon.ico",
+  "assets/icons/icon.icns",
+]
+
+[[binaries]]
+path = "lan-drop"
+main = true
+
+[nsis]
+installer-icon = "assets/icons/icon.ico"
+languages = ["SimpChinese", "English"]
+display-language-selector = false
+installer-mode = "both"
+compression = "lzma"
+
+[macos]
+info-plist-path = "assets/macos/Info.plist"
+minimum-system-version = "11.0"
+signing-identity = "-"
+background-app = true
+
+[dmg]
+window-size = { width = 660, height = 400 }
+app-position = { x = 180, y = 170 }
+application-folder-position = { x = 480, y = 170 }

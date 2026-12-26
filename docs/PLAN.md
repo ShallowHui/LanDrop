@@ -1,6 +1,6 @@
 # LanDrop 实施计划与进度跟踪文档
 
-> **当前状态**：开发中 — 阶段 7 已完成，准备进入阶段 8（双平台打包安装体系与 CI 自动发布）  
+> **当前状态**：开发中 — 阶段 8 已完成，准备进入阶段 9（全链路安装验收、内存/大文件性能基准验证与交付收尾）  
 > **最近更新**：2026-12-26  
 > **关联文档**：[产品需求文档](./PRODUCT.md) | [交互原型](../prototype/index.html)
 
@@ -17,7 +17,7 @@
 - [x] **阶段 5：内嵌浅色毛玻璃 Material Design 3 局域网网页端** —— 基于已验证原型构建零框架生产级 `web/` 前端（固定浅色毛玻璃主题、金色魔晶石图标、密码验证页、SSE 实时刷新、五类语义文件图标、XHR 多文件上传队列含实时进度/速率/取消/超限与文件夹拦截），通过 `include_bytes!` 编译期静态内嵌至主程序。
 - [x] **阶段 6：系统托盘、动态原生右键菜单与可点击系统通知** —— 基于 `tray-icon` + `muda` 挂载纯金色魔晶石托盘图标（无文字），实现动态右键菜单（复制 `IP:Port`、本机浏览器打开、打开接收目录、`正在共享 (N) ▸` 子菜单单个取消与一键清空、打开设置、退出），严格实现“右键点击托盘时若上传浮窗打开则先自动关闭”，并基于正式包标识 `com.landrop.app` 实现 Windows / macOS 接收完成原生通知及点击通知直达保存目录。
 - [x] **阶段 7：桌面按需原生毛玻璃 UI（左键纯粹上传浮窗 & 统一配置小窗）** —— 基于 `iced::daemon` (`tiny-skia` + `transparent: true`) 配合 `window-vibrancy` 系统级毛玻璃合成与定向系统字体映射，构建固定浅色毛玻璃桌面小窗：固定锚定托盘旁不可拖动的置顶常驻“纯粹上传浮窗”（支持多文件拖拽/选择、文件夹友好拦截、忽略 `Esc` 与普通失焦、关闭即销毁释放内存）与分组毛玻璃卡片式“统一配置小窗”（5 项配置校验与热生效）。
-- [ ] **阶段 8：双平台打包安装体系（Windows NSIS & macOS DMG）与 CI 自动发布** —— 配置 `Packager.toml`、`assets/macos/Info.plist`（含 `LSUIElement` 与局域网权限说明）、多平台打包图标资产、本地一键打包脚本（`scripts/package.ps1` 与 `scripts/package.sh`）以及 `.github/workflows/release.yml` 双平台自动构建发布工作流，在本机实测构建产出 Windows NSIS 标准安装包。
+- [x] **阶段 8：双平台打包安装体系（Windows NSIS & macOS DMG）与 CI 自动发布** —— 配置 `Packager.toml`、`assets/macos/Info.plist`（含 `LSUIElement` 与局域网权限说明）、多平台打包图标资产、本地一键打包脚本（`scripts/package.ps1` 与 `scripts/package.sh`）以及 `.github/workflows/release.yml` 双平台自动构建发布工作流，在本机实测构建产出 Windows NSIS 标准安装包。
 - [ ] **阶段 9：全链路安装验收、内存/大文件性能基准验证与交付收尾** —— 完成 `cargo test`、`cargo clippy` 零警告检查、Windows NSIS 安装包实装/通知唤醒/卸载闭环验证，实测后台常驻空闲内存（目标 ~5~10 MB）、小窗销毁内存回收与大文件流式传输内存恒定性，同步核对全部项目文档。
 
 ---
