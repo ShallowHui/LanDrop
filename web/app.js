@@ -12,6 +12,7 @@
     maxUploadBytes: null,
     sharedFiles: [],
     uploadTasks: [],
+    taskDomMap: new Map(),
     eventSource: null,
     reconnectTimer: null,
     nextTaskSeq: 1
@@ -429,6 +430,7 @@
     let lastSampleTime = performance.now();
     let lastSampleLoaded = 0;
     let smoothedBps = 0;
+    let rafPending = false;
 
     xhr.upload.addEventListener("progress", function (evt) {
       if (!evt.lengthComputable) return;
@@ -445,7 +447,18 @@
         lastSampleTime = now;
         lastSampleLoaded = evt.loaded;
       }
-      renderUploadQueue();
+
+      // Bug 修复：progress 高频回调仅按帧增量刷新进度条与文字，绝不销毁重建任务卡片 DOM，
+      // 彻底解决大文件上传期间点击「取消」按钮因 DOM 被替换而失效及主线程重排开销问题。
+      if (!rafPending) {
+        rafPending = true;
+        requestAnimationFrame(function () {
+          rafPending = false;
+          if (task.status === "uploading") {
+            updateUploadTaskDom(task);
+          }
+        });
+      }
     });
 
     xhr.addEventListener("load", function () {
@@ -525,6 +538,117 @@
     }
   }
 
+  function createUploadTaskDom(task) {
+    const card = document.createElement("div");
+    card.className = "queue-card";
+
+    const top = document.createElement("div");
+    top.className = "queue-top";
+
+    const nameEl = document.createElement("span");
+    nameEl.className = "queue-name";
+    nameEl.title = task.displayName;
+    nameEl.textContent = task.displayName;
+
+    const statusTag = document.createElement("span");
+    statusTag.className = "queue-status-tag";
+
+    top.appendChild(nameEl);
+    top.appendChild(statusTag);
+    card.appendChild(top);
+
+    const track = document.createElement("div");
+    track.className = "progress-track";
+    const fill = document.createElement("div");
+    fill.className = "progress-fill";
+    track.appendChild(fill);
+    card.appendChild(track);
+
+    const bottom = document.createElement("div");
+    bottom.className = "queue-bottom";
+
+    const detail = document.createElement("span");
+    bottom.appendChild(detail);
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "cancel-link-btn";
+    cancelBtn.textContent = "取消";
+    cancelBtn.addEventListener("click", function () {
+      cancelUploadTask(task.id);
+    });
+    bottom.appendChild(cancelBtn);
+
+    card.appendChild(bottom);
+
+    return {
+      card: card,
+      statusTag: statusTag,
+      track: track,
+      fill: fill,
+      detail: detail,
+      cancelBtn: cancelBtn
+    };
+  }
+
+  function updateUploadTaskDom(task) {
+    const refs = state.taskDomMap.get(task.id);
+    if (!refs) return;
+
+    refs.card.classList.toggle("is-done", task.status === "done");
+    refs.card.classList.toggle(
+      "is-error",
+      task.status === "error" || task.status === "canceled"
+    );
+
+    const statusCls =
+      task.status === "queued"
+        ? "st-queued"
+        : task.status === "uploading"
+        ? "st-uploading"
+        : task.status === "done"
+        ? "st-done"
+        : "st-error";
+    refs.statusTag.className = "queue-status-tag " + statusCls;
+
+    if (task.status === "queued") {
+      refs.statusTag.textContent = "排队中";
+    } else if (task.status === "uploading") {
+      refs.statusTag.textContent = Math.round(task.progress) + "%";
+    } else if (task.status === "done") {
+      refs.statusTag.textContent = "✓ 已送达";
+    } else if (task.status === "canceled") {
+      refs.statusTag.textContent = "已取消";
+    } else {
+      refs.statusTag.textContent = "失败";
+    }
+
+    const showProgress =
+      task.status === "uploading" || task.status === "done" || task.status === "queued";
+    refs.track.classList.toggle("hidden", !showProgress);
+    if (showProgress) {
+      refs.fill.style.width = Math.min(100, Math.round(task.progress)) + "%";
+    }
+
+    if (task.status === "queued") {
+      refs.detail.textContent = formatBytes(task.size) + " · 等待队列调度";
+    } else if (task.status === "uploading") {
+      refs.detail.textContent =
+        formatBytes(task.loaded) + " / " + formatBytes(task.size) + " · " + task.speedText;
+    } else if (task.status === "done") {
+      refs.detail.textContent =
+        formatBytes(task.size) +
+        (task.savedAs && task.savedAs !== task.originalName
+          ? " · 自动重命名为 " + task.savedAs
+          : " · 已保存至主机");
+    } else {
+      refs.detail.textContent = task.errorMsg;
+    }
+
+    const canCancel = task.status === "uploading" || task.status === "queued";
+    refs.cancelBtn.classList.toggle("hidden", !canCancel);
+  }
+
   function renderUploadQueue() {
     const total = state.uploadTasks.length;
     const finishedCount = state.uploadTasks.filter(function (t) {
@@ -535,92 +659,34 @@
     el.queueToolbarLabel.textContent = "传输队列（" + total + "）";
     el.clearFinishedBtn.classList.toggle("hidden", finishedCount === 0);
 
-    el.visitorUploadQueue.innerHTML = "";
-    state.uploadTasks.forEach(function (task) {
-      const card = document.createElement("div");
-      card.className =
-        "queue-card" +
-        (task.status === "done" ? " is-done" : "") +
-        (task.status === "error" || task.status === "canceled" ? " is-error" : "");
-
-      const top = document.createElement("div");
-      top.className = "queue-top";
-
-      const nameEl = document.createElement("span");
-      nameEl.className = "queue-name";
-      nameEl.title = task.displayName;
-      nameEl.textContent = task.displayName;
-
-      const statusTag = document.createElement("span");
-      statusTag.className =
-        "queue-status-tag " +
-        (task.status === "queued"
-          ? "st-queued"
-          : task.status === "uploading"
-          ? "st-uploading"
-          : task.status === "done"
-          ? "st-done"
-          : "st-error");
-
-      if (task.status === "queued") {
-        statusTag.textContent = "排队中";
-      } else if (task.status === "uploading") {
-        statusTag.textContent = Math.round(task.progress) + "%";
-      } else if (task.status === "done") {
-        statusTag.textContent = "✓ 已送达";
-      } else if (task.status === "canceled") {
-        statusTag.textContent = "已取消";
-      } else {
-        statusTag.textContent = "失败";
+    // 清理已被用户移除的任务节点，保留活跃任务卡片复用 DOM 引用
+    const activeIds = new Set(
+      state.uploadTasks.map(function (t) {
+        return t.id;
+      })
+    );
+    state.taskDomMap.forEach(function (refs, taskId) {
+      if (!activeIds.has(taskId)) {
+        if (refs.card.parentNode === el.visitorUploadQueue) {
+          el.visitorUploadQueue.removeChild(refs.card);
+        }
+        state.taskDomMap.delete(taskId);
       }
+    });
 
-      top.appendChild(nameEl);
-      top.appendChild(statusTag);
-      card.appendChild(top);
-
-      if (task.status === "uploading" || task.status === "done" || task.status === "queued") {
-        const track = document.createElement("div");
-        track.className = "progress-track";
-        const fill = document.createElement("div");
-        fill.className = "progress-fill";
-        fill.style.width = Math.min(100, Math.round(task.progress)) + "%";
-        track.appendChild(fill);
-        card.appendChild(track);
+    // 按当前列表顺序增量挂载新节点并同步状态，不破坏既有节点与按钮焦点
+    state.uploadTasks.forEach(function (task, index) {
+      let refs = state.taskDomMap.get(task.id);
+      if (!refs) {
+        refs = createUploadTaskDom(task);
+        state.taskDomMap.set(task.id, refs);
       }
+      updateUploadTaskDom(task);
 
-      const bottom = document.createElement("div");
-      bottom.className = "queue-bottom";
-
-      const detail = document.createElement("span");
-      if (task.status === "queued") {
-        detail.textContent = formatBytes(task.size) + " · 等待队列调度";
-      } else if (task.status === "uploading") {
-        detail.textContent =
-          formatBytes(task.loaded) + " / " + formatBytes(task.size) + " · " + task.speedText;
-      } else if (task.status === "done") {
-        detail.textContent =
-          formatBytes(task.size) +
-          (task.savedAs && task.savedAs !== task.originalName
-            ? " · 自动重命名为 " + task.savedAs
-            : " · 已保存至主机");
-      } else {
-        detail.textContent = task.errorMsg;
+      const currentChild = el.visitorUploadQueue.children[index];
+      if (currentChild !== refs.card) {
+        el.visitorUploadQueue.insertBefore(refs.card, currentChild || null);
       }
-      bottom.appendChild(detail);
-
-      if (task.status === "uploading" || task.status === "queued") {
-        const cancelBtn = document.createElement("button");
-        cancelBtn.type = "button";
-        cancelBtn.className = "cancel-link-btn";
-        cancelBtn.textContent = "取消";
-        cancelBtn.addEventListener("click", function () {
-          cancelUploadTask(task.id);
-        });
-        bottom.appendChild(cancelBtn);
-      }
-
-      card.appendChild(bottom);
-      el.visitorUploadQueue.appendChild(card);
     });
   }
 
