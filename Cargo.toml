@@ -9,9 +9,8 @@ license = "MIT"
 # 桌面按需纯 CPU 2D 软件渲染 GUI（关闭 default-features，彻底排除 wgpu/DX12/Vulkan/Metal 驱动开销）
 iced = { version = "0.14", default-features = false, features = ["tiny-skia", "tokio", "svg", "crisp"] }
 
-# 原生系统托盘、原生菜单与系统级零开销毛玻璃合成
+# 原生系统托盘与系统级零开销毛玻璃合成（右键菜单改用按需自绘浅色毛玻璃浮窗）
 tray-icon = { version = "0.29", default-features = false }
-muda = { version = "0.22", default-features = false }
 window-vibrancy = "0.9"
 
 # 异步运行时与高性能嵌入式 Web 服务
@@ -37,10 +36,17 @@ rand = "0.9"
 percent-encoding = "2.3"
 
 [target.'cfg(target_os = "windows")'.dependencies]
+raw-window-handle = "0.6"
 tauri-winrt-notification = "0.9"
 windows-sys = { version = "0.59", features = [
     "Win32_Foundation",
+    "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Ole",
+    "Win32_System_Threading",
+    "Win32_UI_Controls",
+    "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
 

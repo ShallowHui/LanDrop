@@ -2,17 +2,14 @@
 
 use std::path::PathBuf;
 
-use iced::widget::{
-    Space, button, column, container, row, scrollable, svg, text, text_input, toggler,
-};
+use iced::widget::{Space, button, column, container, row, scrollable, text, text_input, toggler};
 use iced::{Alignment, Element, Length, Padding};
 
 use crate::config::{AppConfig, MIN_PORT};
-use crate::icon::LOGO_SVG;
 use crate::ui::theme;
 
-pub const SETTINGS_WIN_WIDTH: f32 = 460.0;
-pub const SETTINGS_WIN_HEIGHT: f32 = 620.0;
+pub const SETTINGS_WIN_WIDTH: f32 = 452.0;
+pub const SETTINGS_WIN_HEIGHT: f32 = 564.0;
 
 const MB: u64 = 1024 * 1024;
 const GB: u64 = 1024 * 1024 * 1024;
@@ -171,20 +168,6 @@ impl SettingsFormState {
     }
 
     pub fn view(&self) -> Element<'_, SettingsMessage> {
-        let header = container(
-            row![
-                svg(svg::Handle::from_memory(LOGO_SVG.as_bytes()))
-                    .width(Length::Fixed(24.0))
-                    .height(Length::Fixed(24.0)),
-                text("LanDrop 偏好设置").size(15.5).color(theme::ON_SURFACE),
-            ]
-            .spacing(10)
-            .align_y(Alignment::Center),
-        )
-        .width(Length::Fill)
-        .padding(Padding::from([14.0, 18.0]))
-        .style(theme::settings_bar);
-
         // 1. 默认保存位置卡片
         let save_dir_str = self.save_dir.to_string_lossy().into_owned();
         let mut save_card_col = column![
@@ -406,7 +389,10 @@ impl SettingsFormState {
             cards = cards.push(text(err).size(12).color(theme::ERROR));
         }
 
-        let body = scrollable(cards).width(Length::Fill).height(Length::Fill);
+        let body = scrollable(cards)
+            .style(theme::subtle_scrollable)
+            .width(Length::Fill)
+            .height(Length::Fill);
 
         let save_label = if self.saving {
             "保存中..."
@@ -441,7 +427,7 @@ impl SettingsFormState {
         .style(theme::settings_bar);
 
         container(
-            column![header, body, footer]
+            column![body, footer]
                 .width(Length::Fill)
                 .height(Length::Fill),
         )

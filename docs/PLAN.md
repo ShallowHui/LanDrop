@@ -15,8 +15,8 @@
 - [x] **阶段 3：配置管理、局域网物理 IP 识别与内存共享状态机** —— 实现 5 项配置 TOML 持久化与校验、多网卡物理局域网 IPv4 识别（过滤回环与虚拟网卡）、内存态共享文件注册表（零拷贝原路径登记、自动去重、源文件失效自动剔除、启动与退出 `.part` 残片清理），并通过单元测试。
 - [x] **阶段 4：高性能异步 Web 服务核心（鉴权、SSE、流式下载与流式上传）** —— 基于 `tokio` + `axum 0.8` 实现可选密码 Cookie 鉴权与防爆破限流、SSE 实时列表同步、`64 KB` 定长流式下载（原生支持 HTTP `Range`）、`256 KB` 缓冲流式上传（实时单文件大小硬限、`PartFileGuard` 断网残片自动清理、`name (1).ext` 原子递增防覆盖）及端口修改无缝热重启，编写 `oneshot` 集成测试覆盖全部边界。
 - [x] **阶段 5：内嵌浅色毛玻璃 Material Design 3 局域网网页端** —— 基于已验证原型构建零框架生产级 `web/` 前端（固定浅色毛玻璃主题、金色魔晶石图标、密码验证页、SSE 实时刷新、五类语义文件图标、XHR 多文件上传队列含实时进度/速率/取消/超限与文件夹拦截），通过 `include_bytes!` 编译期静态内嵌至主程序。
-- [x] **阶段 6：系统托盘、动态原生右键菜单与可点击系统通知** —— 基于 `tray-icon` + `muda` 挂载纯金色魔晶石托盘图标（无文字），实现动态右键菜单（复制 `IP:Port`、本机浏览器打开、打开接收目录、`正在共享 (N) ▸` 子菜单单个取消与一键清空、打开设置、退出），严格实现“右键点击托盘时若上传浮窗打开则先自动关闭”，并基于正式包标识 `com.landrop.app` 实现 Windows / macOS 接收完成原生通知及点击通知直达保存目录。
-- [x] **阶段 7：桌面按需原生毛玻璃 UI（左键纯粹上传浮窗 & 统一配置小窗）** —— 基于 `iced::daemon` (`tiny-skia` + `transparent: true`) 配合 `window-vibrancy` 系统级毛玻璃合成与定向系统字体映射，构建固定浅色毛玻璃桌面小窗：固定锚定托盘旁不可拖动的置顶常驻“纯粹上传浮窗”（支持多文件拖拽/选择、文件夹友好拦截、忽略 `Esc` 与普通失焦、关闭即销毁释放内存）与分组毛玻璃卡片式“统一配置小窗”（5 项配置校验与热生效）。
+- [x] **阶段 6：系统托盘、自绘浅色毛玻璃右键菜单与可点击系统通知** —— 基于 `tray-icon` 挂载纯金色魔晶石托盘图标（无文字、不绑定阻塞式 Win32 `HMENU`），实现按需浅色毛玻璃自定义右键菜单（复制 `IP:Port` / 多网卡切换、本机浏览器打开、打开接收目录、`正在共享 (N) ▸` 子视图单个取消与一键清空、打开设置、退出），严格实现右键托盘时同一帧即刻关闭上传浮窗、点击菜单外部或按 `Esc` 自动销毁，并基于正式包标识 `com.landrop.app` 实现 Windows / macOS 接收完成原生通知及点击通知直达保存目录。
+- [x] **阶段 7：桌面按需原生毛玻璃 UI（左键纯粹上传浮窗 & 统一配置小窗）** —— 基于 `iced::daemon` (`tiny-skia` + `transparent: true`) 配合 `window-vibrancy` 与 Windows 11 浅色 DWM 全幅毛玻璃合成（零软件阴影避免 `tiny-skia` 脏区重绘污染），构建固定浅色毛玻璃桌面小窗：固定锚定托盘旁不可拖动的置顶常驻“纯粹上传浮窗”（`328×228`，不常驻显示总共享计数，支持普通及提权环境多文件拖拽/选择、文件夹友好拦截、忽略 `Esc` 与普通失焦、关闭即销毁释放内存）与分组毛玻璃卡片式“统一配置小窗”（5 项配置校验与热生效）。
 - [x] **阶段 8：双平台打包安装体系（Windows NSIS & macOS DMG）与 CI 自动发布** —— 配置 `Packager.toml`、`assets/macos/Info.plist`（含 `LSUIElement` 与局域网权限说明）、多平台打包图标资产、本地一键打包脚本（`scripts/package.ps1` 与 `scripts/package.sh`）以及 `.github/workflows/release.yml` 双平台自动构建发布工作流，在本机实测构建产出 Windows NSIS 标准安装包。
 - [x] **阶段 9：全链路安装验收、内存/大文件性能基准验证与交付收尾** —— 完成 `cargo test`、`cargo clippy` 零警告检查、Windows NSIS 安装包实装/通知唤醒/卸载闭环验证，实测后台常驻空闲内存（目标 ~5~10 MB）、小窗销毁内存回收与大文件流式传输内存恒定性，同步核对全部项目文档。
 
@@ -66,7 +66,7 @@ lan-drop/
     ├── network.rs                # 枚举活动物理网卡 IPv4，过滤 WSL/Docker/VPN/169.254.x.x 等虚拟网段
     ├── state.rs                  # 线程安全共享注册表、SSE 广播源、失效文件自动清理、临时 .part 文件清理
     ├── notify.rs                 # 跨平台原生通知与点击回调打开接收目录（绑定 com.landrop.app 应用标识）
-    ├── tray.rs                   # 系统托盘生命周期、动态右键菜单重建、托盘屏幕坐标提取与左右键事件派发
+    ├── tray.rs                   # 系统托盘生命周期、悬停提示刷新、托盘屏幕坐标提取与无阻塞左右键事件派发
     ├── server/
     │   ├── mod.rs                # ServerController：绑定 0.0.0.0:<Port>、启动冲突自动顺延、端口修改无缝热重启
     │   ├── assets.rs             # include_bytes! 内嵌网页资源零拷贝分发与 ETag 缓存头
@@ -75,10 +75,11 @@ lan-drop/
     │   ├── upload.rs             # 流式 Multipart 接收、单文件硬限额、PartFileGuard 断流删残片、原子重命名防冲突
     │   └── sse.rs                # /api/events 实时推送共享列表变更与配置上限变更
     └── ui/
-        ├── mod.rs                # Iced Daemon 多窗口状态机、窗口即用即毁管理、平台内置中英文字体定向映射
-        ├── theme.rs              # Google Material Design 3 浅色主题 Token 与自定义样式（Tonal 卡片、M3 开关、胶囊按钮）
-        ├── upload_box.rs         # 左键“纯粹上传浮窗”（328×256 托盘锚定、不可拖动、置顶常驻、拖拽/选择、忽略 Esc/失焦）
-        └── settings_win.rs       # 右键“统一配置小窗”（446px 分组 Tonal 卡片、5 项配置编辑校验与保存）
+        ├── mod.rs                # Iced Daemon 多窗口状态机、系统浅色毛玻璃合成、跨提权拖拽支持与即用即毁管理
+        ├── theme.rs              # Google Material Design 3 浅色毛玻璃 Token 与零软件阴影控件样式
+        ├── tray_menu.rs          # 右键“浅色毛玻璃托盘菜单”（264px 动态高度、多网卡/正在共享子视图、失焦与 Esc 关闭）
+        ├── upload_box.rs         # 左键“纯粹上传浮窗”（328×228 托盘锚定、不可拖动、置顶常驻、无底部计数栏、忽略 Esc/失焦）
+        └── settings_win.rs       # 右键“统一配置小窗”（452×564 分组毛玻璃卡片、5 项配置编辑校验与保存）
 ```
 
 ---
@@ -92,27 +93,27 @@ lan-drop/
 name = "lan-drop"
 version = "0.1.0"
 edition = "2024"
+description = "极致轻量、常驻系统托盘的跨平台局域网文件传输桌面软件"
+license = "MIT"
 
 [dependencies]
 # 桌面按需纯 CPU 2D 软件渲染 GUI（关闭 default-features，彻底排除 wgpu/DX12/Vulkan/Metal 驱动开销）
-iced = { version = "0.14", default-features = false, features = ["tiny-skia", "tokio", "svg"] }
+iced = { version = "0.14", default-features = false, features = ["tiny-skia", "tokio", "svg", "crisp"] }
 
-# 原生系统托盘、原生菜单与系统级零开销毛玻璃合成
-tray-icon = "0.19"
-muda = "0.15"
-window-vibrancy = "0.5"
+# 原生系统托盘与系统级零开销毛玻璃合成（右键菜单改用按需自绘浅色毛玻璃浮窗）
+tray-icon = { version = "0.29", default-features = false }
+window-vibrancy = "0.9"
 
 # 异步运行时与高性能嵌入式 Web 服务
 tokio = { version = "1", features = ["rt-multi-thread", "net", "fs", "io-util", "sync", "time", "macros"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "multipart", "tokio"] }
 tower = { version = "0.5", features = ["util"] }
 tower-http = { version = "0.6", features = ["fs"] }
-tokio-util = { version = "0.7", features = ["io"] }
 futures-util = "0.3"
 
 # 系统原生文件/目录对话框、剪贴板、打开目录与标准路径
-rfd = "0.15"
-arboard = "3.4"
+rfd = { version = "0.18", default-features = false }
+arboard = { version = "3.4", default-features = false }
 open = "5.3"
 dirs = "6.0"
 network-interface = "2.0"
@@ -126,13 +127,23 @@ rand = "0.9"
 percent-encoding = "2.3"
 
 [target.'cfg(target_os = "windows")'.dependencies]
-tauri-winrt-notification = "0.7"
-windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_Graphics_Gdi"] }
+raw-window-handle = "0.6"
+tauri-winrt-notification = "0.9"
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Ole",
+    "Win32_System_Threading",
+    "Win32_UI_Controls",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-objc2 = "0.6"
-objc2-foundation = "0.3"
-objc2-app-kit = "0.3"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSScreen"] }
 
 [profile.release]
 opt-level = "s"
@@ -148,11 +159,11 @@ panic = "abort"
 
 ### 3.1 线程模型与双端事件桥接
 
-macOS 要求系统托盘（`NSStatusItem`）、原生菜单（`NSMenu`）与窗口事件循环必须在**主线程**执行；内置 Web 服务器则在后台 Tokio 异步工作线程池中运行，两者通过无锁异步通道通信：
+macOS 要求系统托盘（`NSStatusItem`）与窗口事件循环必须在**主线程**执行；内置 Web 服务器则在后台 Tokio 异步工作线程池中运行，两者通过无锁异步通道通信：
 
 ```mermaid
 sequenceDiagram
-    participant Main as 主线程 (Iced Daemon + Tray/Muda)
+    participant Main as 主线程 (Iced Daemon + Tray)
     participant State as AppSharedState (Arc/RwLock + Broadcast)
     participant Web as 后台 Tokio 任务 (Axum ServerController)
     participant Browser as 局域网访客浏览器
@@ -162,7 +173,7 @@ sequenceDiagram
     Main->>State: 拖入/选择文件 -> 注册原文件路径 (0 拷贝)
     State-->>Web: broadcast::Sender 推送 SseEvent::FilesUpdated
     Web-->>Browser: /api/events (SSE) 毫秒级刷新列表
-    Main->>Main: 右键点击托盘 -> 若 UploadBox 打开立即 window::close -> 弹出原生菜单
+    Main->>Main: 右键点击托盘 -> 若 UploadBox 打开立即 window::close -> 弹出毛玻璃托盘菜单
     Browser->>Web: POST /api/upload (流式分块上传)
     Web->>Web: BufWriter(256KB) 写 .part + 硬限额校验 + create_new 原子重命名
     Web-->>Main: 触发 notify::send_received_notification (点击打开保存目录)
@@ -171,16 +182,18 @@ sequenceDiagram
 ### 3.2 关键技术细节保障
 
 1. **左键上传浮窗精准托盘锚定、禁拖拽与交互约束**：
-   - `TrayIconBuilder::new().with_menu(Box::new(menu)).with_menu_on_left_click(false)` 分离左右键；
+   - `TrayIconBuilder::new().with_menu_on_left_click(false).with_menu_on_right_click(false)` 彻底解耦左右键并避免阻塞式 Win32 `HMENU`；
    - 捕获 `TrayIconEvent::Click` 中的 `rect`（托盘图标物理屏幕坐标与尺寸）并结合当前显示器工作区（Work Area）与 DPI 缩放系数计算固定坐标 `Position::Specific(Point)`：
-     - **Windows**：水平居中对齐托盘图标（超出屏幕右边缘时向内修正 `12px` 安全边距），垂直紧贴任务栏上沿向上偏移 `8px`；
-     - **macOS**：水平对齐状态栏图标，垂直紧贴顶部菜单栏下沿向下偏移 `6px`；
-   - `window::Settings` 设为 `size: Size::new(328.0, 256.0)`、`decorations: false`（彻底杜绝系统原生标题栏拖拽移动，自身 UI 亦不挂载任何 `drag_window` 手势）、`resizable: false`、`level: Level::AlwaysOnTop`、`exit_on_close_request: false`；
-   - 窗口事件过滤：**不订阅也不响应 `keyboard::Key::Named(Named::Escape)` 与 `window::Event::Unfocused`**；仅在点击右上角 `×`、再次左键点托盘、或**收到托盘右键按下事件（`MouseButton::Right`）**时调用 `window::close(id)` 彻底销毁窗口实例并释放帧缓冲内存。
+     - **Windows**：水平居中对齐托盘图标（超出屏幕右边缘时向内修正 `10px` 安全边距），垂直紧贴任务栏上沿向上偏移 `8px`；
+     - **macOS**：水平对齐状态栏图标，垂直紧贴顶部菜单栏下沿向下偏移 `8px`；
+   - `window::Settings` 设为 `size: Size::new(328.0, 228.0)`、`decorations: false`（彻底杜绝系统原生标题栏拖拽移动，自身 UI 亦不挂载任何 `drag_window` 手势）、`resizable: false`、`level: Level::AlwaysOnTop`、`exit_on_close_request: false`；
+   - 窗口事件过滤：**不订阅也不响应 `keyboard::Key::Named(Named::Escape)` 与 `window::Event::Unfocused`**；仅在点击右上角 `×`、再次左键点托盘、或**收到托盘右键事件（`MouseButton::Right`）**时调用 `window::close(id)` 彻底销毁窗口实例并释放帧缓冲内存。
 
-2. **球形金色魔晶石图标纯代码矢量切面绘制与系统级毛玻璃合成（`src/icon.rs` & `window-vibrancy`）**：
+2. **球形金色魔晶石图标纯代码矢量切面绘制与零闪屏系统级毛玻璃合成（`src/icon.rs` & `window-vibrancy`）**：
    - **球形金色魔晶石图标**：采用 `4x` 超采样抗锯齿（MSAA）统一渲染任意分辨率（`16px` ~ `512px`）的多切面球形金色魔晶石 RGBA 图像（正圆球体测地线宝石三角切面结构 + 内发光白金能量核心 + 球面三维明暗曲率 + 晶棱高光线与星芒光点），运行期挂载至双平台系统托盘（无文字），打包期导出 `icon.ico`、`icon.icns` 与高清 PNG。
-   - **桌面系统级毛玻璃**：小窗开启 `window::Settings { transparent: true, .. }`，创建时通过 `window-vibrancy` 调用操作系统硬件窗口合成器（Windows DWM Acrylic 半透明毛玻璃、macOS `NSVisualEffectView` 原生毛玻璃），`iced` 在上方绘制半透明卡片与高光描边——零 WebView、零进程内毛玻璃模糊内存开销。
+   - **桌面系统级零闪屏毛玻璃**：
+     - **Windows**：禁用 `winit` 的旧版 `transparent: true`（规避空区域 `DwmEnableBlurBehindWindow` 屏蔽 Windows 11 系统背景材质），以 `visible: false` + `DWMWA_CLOAK = 1` 隐身三阶段初始化（早于 `ShowWindow` 挂载 `DwmExtendFrameIntoClientArea(-1)`、禁用弹窗淡入过渡、硬件圆角/冰蓝外描边与官方 `DWMSBT_TRANSIENTWINDOW` / `DWMSBT_MAINWINDOW`；Win10 自动运行时降级为直角细边与 Acrylic/Blur），剥离 `WS_SYSMENU` 残影并在隐身态完成弹窗前景聚焦与 `tiny-skia` 首帧绘制后原子解除隐身；上传浮窗与设置窗通过 `WM_NCACTIVATE` 子类拦截在失焦后保持毛玻璃在线。
+     - **macOS**：保持 `transparent: true`，通过 `window-vibrancy` 挂载 `NSVisualEffectMaterial::HudWindow` + `NSVisualEffectState::Active` 浅色原生毛玻璃并先挂好材质再一次性显现。
 
 3. **极致低内存保障：定向映射系统 UI 字体**：
    - 禁用全盘扫描系统字体目录（规避 `fontdb::load_system_fonts()` 索引数百个字体带来的 15MB+ 常驻内存）；

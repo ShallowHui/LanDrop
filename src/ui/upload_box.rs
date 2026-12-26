@@ -1,4 +1,7 @@
-//! 左键「纯粹上传浮窗」视图状态与渲染（328×256 逻辑像素、固定锚定、不可拖动、置顶常驻）。
+//! 左键「纯粹上传浮窗」视图状态与渲染（328×228 逻辑像素、固定锚定、不可拖动、置顶常驻）。
+//!
+//! 需求变更：移除底部常驻的“当前共共享 N 个文件”提示栏，默认仅呈现极简纯粹的拖拽与点击上传区；
+//! 仅在刚添加文件成功或拖入文件夹被拦截时短暂展示单行瞬态结果反馈（不含总共享计数）。
 
 use std::time::{Duration, Instant};
 
@@ -10,7 +13,7 @@ use crate::state::AddFilesResult;
 use crate::ui::theme::{self, StatusTone};
 
 pub const UPLOAD_BOX_WIDTH: f32 = 328.0;
-pub const UPLOAD_BOX_HEIGHT: f32 = 256.0;
+pub const UPLOAD_BOX_HEIGHT: f32 = 228.0;
 
 const UPLOAD_ICON_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#0B57D0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M20 16.5v1.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.5"/></svg>"##;
 const UPLOAD_ICON_ACTIVE_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M20 16.5v1.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.5"/></svg>"##;
@@ -24,12 +27,11 @@ pub enum UploadBoxMessage {
 }
 
 /// 纯粹上传浮窗瞬态 UI 状态（随窗口关闭一并释放）。
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct UploadBoxState {
     pub is_drag_hover: bool,
-    pub status_text: String,
-    pub status_tone: StatusTone,
-    // 聚合同一批多文件拖拽事件（winit 会逐文件连续触发 FileDropped）
+    pub feedback: Option<(String, StatusTone)>,
+    // 聚合同一批多文件拖拽事件（winit OLE 模式会逐文件连续触发 FileDropped）
     last_drop_at: Option<Instant>,
     batch_added: usize,
     batch_duplicates: usize,
@@ -37,24 +39,11 @@ pub struct UploadBoxState {
 }
 
 impl UploadBoxState {
-    pub fn new(current_shared_count: usize) -> Self {
-        let status_text = if current_shared_count > 0 {
-            format!("当前共共享 {current_shared_count} 个文件")
-        } else {
-            "支持单文件或多文件批量共享".to_owned()
-        };
-        Self {
-            is_drag_hover: false,
-            status_text,
-            status_tone: StatusTone::Neutral,
-            last_drop_at: None,
-            batch_added: 0,
-            batch_duplicates: 0,
-            batch_skipped_dirs: 0,
-        }
+    pub fn new() -> Self {
+        Self::default()
     }
 
-    /// 合并单次拖拽或文件对话框批量添加的结果，并刷新底部状态胶囊提示。
+    /// 合并单次拖拽或文件对话框批量添加的结果，仅展示精简的操作反馈（不展示总共享数量）。
     pub fn record_add_result(&mut self, res: &AddFilesResult, from_drag_drop: bool) {
         let now = Instant::now();
         let within_batch = from_drag_drop
@@ -74,36 +63,24 @@ impl UploadBoxState {
         self.last_drop_at = if from_drag_drop { Some(now) } else { None };
 
         if self.batch_skipped_dirs > 0 && self.batch_added == 0 {
-            self.status_text = "暂不支持文件夹，请压缩后拖入".to_owned();
-            self.status_tone = StatusTone::Error;
+            self.feedback = Some(("暂不支持文件夹，请压缩后拖入".to_owned(), StatusTone::Error));
         } else if self.batch_added > 0 {
-            let mut msg = format!(
-                "✓ 已加入共享 {} 个文件（共 {} 个）",
-                self.batch_added, res.total_shared
-            );
+            let mut msg = format!("✓ 已加入共享 {} 个文件", self.batch_added);
             if self.batch_skipped_dirs > 0 {
                 msg.push_str("，已跳过文件夹");
             }
-            self.status_text = msg;
-            self.status_tone = StatusTone::Success;
+            self.feedback = Some((msg, StatusTone::Success));
         } else if self.batch_duplicates > 0 {
-            self.status_text = format!("所选文件已在共享列表中（共 {} 个）", res.total_shared);
-            self.status_tone = StatusTone::Neutral;
+            self.feedback = Some(("所选文件已在共享列表中".to_owned(), StatusTone::Neutral));
         } else {
-            self.status_text = format!("当前共共享 {} 个文件", res.total_shared);
-            self.status_tone = StatusTone::Neutral;
+            self.feedback = None;
         }
     }
 
-    /// 当右键菜单取消单个共享或清空全部共享时同步更新当前共享数量提示。
-    pub fn sync_shared_count(&mut self, total_shared: usize) {
+    /// 清除瞬态提示，回归纯粹上传框界面。
+    pub fn clear_feedback(&mut self) {
         self.last_drop_at = None;
-        if total_shared == 0 {
-            self.status_text = "当前暂无共享文件".to_owned();
-        } else {
-            self.status_text = format!("当前共共享 {total_shared} 个文件");
-        }
-        self.status_tone = StatusTone::Neutral;
+        self.feedback = None;
     }
 
     pub fn view(&self) -> Element<'_, UploadBoxMessage> {
@@ -195,19 +172,8 @@ impl UploadBoxState {
         .style(theme::dropzone_button(self.is_drag_hover))
         .on_press(UploadBoxMessage::DropzoneClicked);
 
-        let status_bar = container(
-            text(&self.status_text)
-                .size(12)
-                .wrapping(text::Wrapping::None),
-        )
-        .width(Length::Fill)
-        .height(Length::Fixed(30.0))
-        .padding(Padding::from([0.0, 11.0]))
-        .align_y(Alignment::Center)
-        .style(theme::status_pill(self.status_tone));
-
-        let body = column![dropzone, status_bar]
-            .spacing(10)
+        let mut body = column![dropzone]
+            .spacing(8)
             .width(Length::Fill)
             .height(Length::Fill)
             .padding(Padding {
@@ -216,6 +182,16 @@ impl UploadBoxState {
                 bottom: 14.0,
                 left: 14.0,
             });
+
+        if let Some((msg, tone)) = &self.feedback {
+            let feedback_pill = container(text(msg).size(12).wrapping(text::Wrapping::None))
+                .width(Length::Fill)
+                .height(Length::Fixed(28.0))
+                .padding(Padding::from([0.0, 11.0]))
+                .align_y(Alignment::Center)
+                .style(theme::status_pill(*tone));
+            body = body.push(feedback_pill);
+        }
 
         container(
             column![header, body]
