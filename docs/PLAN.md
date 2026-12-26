@@ -214,7 +214,7 @@ sequenceDiagram
 1. **统一打包配置（`Packager.toml`）**：
    - 使用 `cargo-packager` 管理双平台安装包构建，产物统一输出至 `dist/` 目录（不产出 Windows 绿色免安装版）：
      - **应用唯一标识**：`identifier = "com.landrop.app"`。在 Windows NSIS 安装时自动绑定至开始菜单快捷方式的 `AppUserModelID`，使 `tauri-winrt-notification` 发送的系统通知自带正式版 `LanDrop` 标题与彩色图标；在 macOS 映射为 `CFBundleIdentifier`。
-     - **Windows NSIS 配置**：`formats = ["nsis"]`，内置 `languages = ["SimpChinese", "English"]`，`install-mode = "both"`（支持当前用户免提权安装或所有用户目录安装，支持自定义选择安装目录），创建开始菜单及可选桌面快捷方式，升级与卸载前自动停止后台运行中的 `lan-drop.exe` 进程，并在 Windows“设置 -> 应用”注册标准卸载程序。
+     - **Windows NSIS 配置**：`formats = ["nsis"]`，内置 `languages = ["SimpChinese", "English"]`，`installer-mode = "perMachine"`（固定为所有用户安装、跳过“选择用户”向导页，默认目录 `C:\Program Files\LanDrop` 且支持自定义选择任意安装目录），创建开始菜单及可选桌面快捷方式，升级与卸载前自动停止后台运行中的 `lan-drop.exe` 进程，并在 Windows“设置 -> 应用”注册标准卸载程序。
      - **macOS DMG 配置**：`formats = ["dmg"]`，注入 `assets/macos/Info.plist`（声明 `LSUIElement = true` 从系统启动第 0 帧隐藏 Dock 栏图标，声明 `NSHighResolutionCapable = true` 与 `NSLocalNetworkUsageDescription` 局域网传输权限说明），配置 `.dmg` 拖拽窗口布局（左侧 `LanDrop.app`，右侧 `Applications` 快捷入口），并在打包脚本与 CI 中执行 `codesign --force --deep --sign -` Ad-hoc 签名以兼容 Apple Silicon 安全策略。
 
 2. **本地一键打包脚本与 GitHub Actions 自动发布流水线**：

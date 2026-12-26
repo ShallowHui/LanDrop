@@ -65,7 +65,8 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !endif
 
 !if "${INSTALLMODE}" == "perMachine"
-  RequestExecutionLevel highest
+  ; perMachine 模式固定为所有用户安装（跳过「选择用户」向导页），要求管理员权限以可靠写入 Program Files 与 HKLM
+  RequestExecutionLevel admin
 !endif
 
 !if "${INSTALLMODE}" == "currentUser"

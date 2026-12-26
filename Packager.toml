@@ -25,7 +25,7 @@ template = "assets/windows/installer.nsi"
 installer-icon = "assets/icons/icon.ico"
 languages = ["SimpChinese", "English"]
 display-language-selector = false
-installer-mode = "both"
+installer-mode = "perMachine"
 compression = "lzma"
 
 [macos]
