@@ -3,12 +3,253 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LanDrop</title>
+  <meta name="color-scheme" content="light" />
+  <title>LanDrop — 局域网文件传输</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <div id="app">LanDrop Web Portal</div>
+  <!-- LanDrop 球形金色魔晶石品牌图标定义 -->
+  <svg width="0" height="0" class="svg-defs" aria-hidden="true">
+    <defs>
+      <clipPath id="mc-sphere-clip"><circle cx="18" cy="18" r="14.4" /></clipPath>
+      <linearGradient id="mc-f-brightest" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FFFFFF" />
+        <stop offset="45%" stop-color="#FEF9C3" />
+        <stop offset="100%" stop-color="#FDE047" />
+      </linearGradient>
+      <linearGradient id="mc-f-light" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FEF08A" />
+        <stop offset="100%" stop-color="#FACC15" />
+      </linearGradient>
+      <linearGradient id="mc-f-warm" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FDE047" />
+        <stop offset="100%" stop-color="#F59E0B" />
+      </linearGradient>
+      <linearGradient id="mc-f-mid" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#FBBF24" />
+        <stop offset="100%" stop-color="#D97706" />
+      </linearGradient>
+      <linearGradient id="mc-f-deep" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#F59E0B" />
+        <stop offset="100%" stop-color="#B45309" />
+      </linearGradient>
+      <linearGradient id="mc-f-shadow" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#D97706" />
+        <stop offset="100%" stop-color="#78350F" />
+      </linearGradient>
+      <radialGradient id="mc-mana-core" cx="38%" cy="35%" r="70%">
+        <stop offset="0%" stop-color="#FFFFFF" />
+        <stop offset="30%" stop-color="#FEF9C3" />
+        <stop offset="72%" stop-color="#FBBF24" />
+        <stop offset="100%" stop-color="#EA580C" />
+      </radialGradient>
+      <radialGradient id="mc-sphere-shade" cx="32%" cy="28%" r="74%">
+        <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32" />
+        <stop offset="52%" stop-color="#F59E0B" stop-opacity="0" />
+        <stop offset="84%" stop-color="#92400E" stop-opacity="0.22" />
+        <stop offset="100%" stop-color="#451A03" stop-opacity="0.42" />
+      </radialGradient>
+      <linearGradient id="mc-rim-grad" x1="12%" y1="10%" x2="88%" y2="90%">
+        <stop offset="0%" stop-color="#FDE047" />
+        <stop offset="45%" stop-color="#D97706" />
+        <stop offset="100%" stop-color="#78350F" />
+      </linearGradient>
+      <symbol id="landrop-logo" viewBox="0 0 36 36">
+        <circle cx="18" cy="18.6" r="14.6" fill="#F59E0B" fill-opacity="0.18" />
+        <g clip-path="url(#mc-sphere-clip)">
+          <circle cx="18" cy="18" r="14.6" fill="#D97706" />
+          <polygon points="17.4,10.5 18.0,2.4 11.8,7.4" fill="url(#mc-f-brightest)" />
+          <polygon points="17.4,10.5 24.2,7.4 18.0,2.4" fill="url(#mc-f-light)" />
+          <polygon points="11.4,13.7 11.8,7.4 4.2,10.2" fill="url(#mc-f-brightest)" />
+          <polygon points="11.4,13.7 4.2,10.2 5.8,18.0" fill="url(#mc-f-light)" />
+          <polygon points="23.3,13.7 31.8,10.2 24.2,7.4" fill="url(#mc-f-warm)" />
+          <polygon points="23.3,13.7 30.2,18.0 31.8,10.2" fill="url(#mc-f-mid)" />
+          <polygon points="11.6,20.8 5.8,18.0 4.2,25.8" fill="url(#mc-f-warm)" />
+          <polygon points="11.6,20.8 4.2,25.8 11.8,28.6" fill="url(#mc-f-mid)" />
+          <polygon points="23.5,20.8 31.8,25.8 30.2,18.0" fill="url(#mc-f-deep)" />
+          <polygon points="23.5,20.8 24.2,28.6 31.8,25.8" fill="url(#mc-f-shadow)" />
+          <polygon points="17.6,24.1 11.8,28.6 18.0,33.6" fill="url(#mc-f-deep)" />
+          <polygon points="17.6,24.1 18.0,33.6 24.2,28.6" fill="url(#mc-f-shadow)" />
+          <polygon points="18.0,2.4 4.2,10.2 11.8,7.4" fill="url(#mc-f-brightest)" />
+          <polygon points="18.0,2.4 24.2,7.4 31.8,10.2" fill="url(#mc-f-warm)" />
+          <polygon points="4.2,10.2 4.2,25.8 5.8,18.0" fill="url(#mc-f-light)" />
+          <polygon points="31.8,10.2 30.2,18.0 31.8,25.8" fill="url(#mc-f-deep)" />
+          <polygon points="4.2,25.8 18.0,33.6 11.8,28.6" fill="url(#mc-f-deep)" />
+          <polygon points="31.8,25.8 24.2,28.6 18.0,33.6" fill="url(#mc-f-shadow)" />
+          <polygon points="11.4,13.7 17.4,10.5 11.8,7.4" fill="url(#mc-f-brightest)" />
+          <polygon points="17.4,10.5 23.3,13.7 24.2,7.4" fill="url(#mc-f-light)" />
+          <polygon points="11.6,20.8 11.4,13.7 5.8,18.0" fill="url(#mc-f-light)" />
+          <polygon points="23.3,13.7 23.5,20.8 30.2,18.0" fill="url(#mc-f-mid)" />
+          <polygon points="17.6,24.1 11.6,20.8 11.8,28.6" fill="url(#mc-f-mid)" />
+          <polygon points="23.5,20.8 17.6,24.1 24.2,28.6" fill="url(#mc-f-deep)" />
+          <polygon points="17.4,10.5 23.3,13.7 23.5,20.8 17.6,24.1 11.6,20.8 11.4,13.7" fill="url(#mc-mana-core)" />
+          <g fill="none" stroke="#FFFFFF" stroke-opacity="0.68" stroke-width="0.65" stroke-linejoin="round">
+            <polygon points="17.4,10.5 23.3,13.7 23.5,20.8 17.6,24.1 11.6,20.8 11.4,13.7" />
+            <polyline points="11.8,7.4 17.4,10.5 24.2,7.4" />
+            <polyline points="11.8,7.4 11.4,13.7 5.8,18.0 11.6,20.8 11.8,28.6" />
+            <polyline points="24.2,7.4 23.3,13.7 30.2,18.0 23.5,20.8 24.2,28.6" />
+            <polyline points="11.8,28.6 17.6,24.1 24.2,28.6" />
+            <line x1="17.4" y1="10.5" x2="18.0" y2="2.4" />
+            <line x1="17.6" y1="24.1" x2="18.0" y2="33.6" />
+            <line x1="11.4" y1="13.7" x2="4.2" y2="10.2" />
+            <line x1="23.3" y1="13.7" x2="31.8" y2="10.2" />
+            <line x1="11.6" y1="20.8" x2="4.2" y2="25.8" />
+            <line x1="23.5" y1="20.8" x2="31.8" y2="25.8" />
+          </g>
+          <circle cx="18" cy="18" r="14.5" fill="url(#mc-sphere-shade)" />
+        </g>
+        <circle cx="18" cy="18" r="14.1" fill="none" stroke="url(#mc-rim-grad)" stroke-width="1.05" />
+        <circle cx="18" cy="18" r="13.2" fill="none" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="0.55" />
+        <path d="M12.2 8.4 L12.9 10.4 L14.9 11.1 L12.9 11.8 L12.2 13.8 L11.5 11.8 L9.5 11.1 L11.5 10.4 Z" fill="#FFFFFF" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <div class="portal-root">
+    <!-- 毛玻璃顶部应用栏 -->
+    <header class="portal-appbar">
+      <div class="portal-logo-group">
+        <div class="portal-logo-mark" aria-hidden="true">
+          <svg width="28" height="28"><use href="#landrop-logo" /></svg>
+        </div>
+        <div class="portal-brand-text">
+          <span class="portal-app-name">LanDrop</span>
+          <span class="portal-host-sub" id="portalHostSub">局域网高速直连</span>
+        </div>
+      </div>
+
+      <div class="portal-status-group">
+        <span class="sse-pill" id="portalSsePill">
+          <span class="sse-dot"></span>
+          <span id="portalSseText">连接中...</span>
+        </span>
+        <button type="button" class="m3-btn m3-btn-outlined btn-compact hidden" id="portalLogoutBtn">退出登录</button>
+      </div>
+    </header>
+
+    <!-- 密码鉴权门禁页（主机开启访问密码时展示） -->
+    <main class="portal-auth-screen hidden" id="portalAuthScreen">
+      <form class="portal-auth-card" id="portalAuthForm">
+        <div class="auth-icon-circle" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+        </div>
+        <h1 class="auth-heading">需要访问密码</h1>
+        <p class="auth-sub">主机已启用局域网访问保护，验证通过后即可下载共享文件或向主机发送文件。</p>
+        <div class="auth-field-stack">
+          <input
+            type="password"
+            id="visitorPasswordInput"
+            class="m3-input portal-auth-input"
+            placeholder="请输入访问密码 / PIN 码"
+            autocomplete="current-password"
+            required
+          />
+          <p class="field-error hidden" id="visitorAuthError"></p>
+        </div>
+        <button type="submit" class="m3-btn m3-btn-filled btn-auth-submit" id="authSubmitBtn">解锁访问</button>
+      </form>
+    </main>
+
+    <!-- 服务离线提示页 -->
+    <main class="portal-auth-screen hidden" id="portalOfflineScreen">
+      <div class="portal-auth-card offline-card">
+        <div class="shared-empty-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="1" y1="1" x2="23" y2="23" />
+            <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55" />
+            <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39" />
+            <line x1="12" y1="20" x2="12.01" y2="20" />
+          </svg>
+        </div>
+        <h2 class="auth-heading offline-title">无法连接到主机</h2>
+        <p class="auth-sub offline-sub">主机的 LanDrop 服务当前未响应或端口已更改，正在自动尝试重新连接。</p>
+        <button type="button" class="m3-btn m3-btn-outlined" id="retryConnectBtn">立即重试</button>
+      </div>
+    </main>
+
+    <!-- 主传输工作区（响应式毛玻璃双卡片） -->
+    <main class="portal-main hidden" id="portalMainContent">
+      <!-- 模块一：可下载文件（来自主机共享） -->
+      <section class="portal-card" aria-labelledby="downloadSectionHeading">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <div class="card-header-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="card-title" id="downloadSectionHeading">可下载文件</h2>
+              <p class="card-subtitle" id="portalSharedSummary">正在加载...</p>
+            </div>
+          </div>
+          <span class="tonal-pill-badge" id="portalSharedCountChip">0 项</span>
+        </div>
+
+        <div class="shared-list-container" id="portalSharedList"></div>
+      </section>
+
+      <!-- 模块二：发送文件给主机（私密上传） -->
+      <section class="portal-card" aria-labelledby="uploadSectionHeading">
+        <div class="card-header">
+          <div class="card-title-wrap">
+            <div class="card-header-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <div>
+              <h2 class="card-title" id="uploadSectionHeading">发送文件至主机</h2>
+              <p class="card-subtitle">高速流式直传主机保存目录</p>
+            </div>
+          </div>
+          <span class="tonal-pill-badge" id="portalMaxLimitLabel">单文件限制</span>
+        </div>
+
+        <input type="file" id="visitorFileInput" multiple class="hidden" />
+        <div class="portal-dropzone" id="visitorDropzone" tabindex="0" role="button" aria-label="点击选择文件或拖拽文件发送给主机">
+          <div class="dropzone-emblem" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 15V4" />
+              <path d="m7 9 5-5 5 5" />
+              <path d="M20 16.5v1.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1.5" />
+            </svg>
+          </div>
+          <div>
+            <p class="dropzone-primary-text">拖拽文件到此处发送</p>
+            <p class="dropzone-action-hint">支持单个或多个文件批量传输（暂不支持文件夹）</p>
+          </div>
+          <span class="m3-btn m3-btn-filled btn-pick-files">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
+            <span>选择文件</span>
+          </span>
+        </div>
+
+        <div class="privacy-banner">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          </svg>
+          <span>收发隔离保护：您上传的文件仅存入主机本地，不会公开在此页面。</span>
+        </div>
+
+        <div class="queue-toolbar hidden" id="queueToolbar">
+          <span class="queue-toolbar-label" id="queueToolbarLabel">传输任务</span>
+          <button type="button" class="clear-queue-btn" id="clearFinishedBtn">清除已结束</button>
+        </div>
+
+        <div class="portal-upload-queue" id="visitorUploadQueue"></div>
+      </section>
+    </main>
+  </div>
+
   <script src="/app.js" defer></script>
 </body>
 </html>
