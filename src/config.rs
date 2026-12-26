@@ -4,6 +4,7 @@ use std::fmt;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
@@ -95,10 +96,9 @@ impl Default for AppConfig {
 }
 
 impl AppConfig {
-    /// 返回标准系统配置目录下的配置文件路径。
+    /// 返回应用配置文件路径（Windows 优先位于 `<安装目录>\data\config.toml`，macOS 位于 `Application Support`）。
     pub fn default_config_path() -> PathBuf {
-        let base = dirs::config_dir().unwrap_or_else(std::env::temp_dir);
-        base.join("lan-drop").join("config.toml")
+        app_data_dir().join("config.toml")
     }
 
     /// 从默认路径加载配置；若文件不存在或损坏则回退至安全默认值。
@@ -185,6 +185,49 @@ impl AppConfig {
     pub fn auth_changed_since(&self, previous: &Self) -> bool {
         self.auth_enabled != previous.auth_enabled || self.password != previous.password
     }
+}
+
+/// 统一解析并缓存应用自身数据目录（存放 `config.toml`、`instance.lock`、`instance.wakeup`）。
+///
+/// - Windows：优先使用可执行文件同级的 `data` 子目录（随软件安装目录一起管理，卸载时可一键彻底删除）；
+///   仅当安装目录只读不可写时回退至 `%APPDATA%\lan-drop` 或系统临时目录。
+/// - macOS：因 `.app` 包受代码签名保护不可原地写入，使用标准 `~/Library/Application Support/lan-drop`。
+pub fn app_data_dir() -> PathBuf {
+    static CACHED: OnceLock<PathBuf> = OnceLock::new();
+    CACHED.get_or_init(resolve_app_data_dir).clone()
+}
+
+fn resolve_app_data_dir() -> PathBuf {
+    let fallback = dirs::config_dir()
+        .unwrap_or_else(std::env::temp_dir)
+        .join("lan-drop");
+
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(exe_path) = std::env::current_exe()
+            && let Some(exe_dir) = exe_path.parent()
+        {
+            return resolve_portable_data_dir(exe_dir, &fallback);
+        }
+        fallback
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        fallback
+    }
+}
+
+#[cfg(any(target_os = "windows", test))]
+fn resolve_portable_data_dir(exe_dir: &Path, fallback_dir: &Path) -> PathBuf {
+    let local_data = exe_dir.join("data");
+    if fs::create_dir_all(&local_data).is_ok() && check_dir_writable(&local_data).is_ok() {
+        return local_data;
+    }
+    if fs::create_dir_all(fallback_dir).is_ok() && check_dir_writable(fallback_dir).is_ok() {
+        return fallback_dir.to_path_buf();
+    }
+    std::env::temp_dir().join("lan-drop")
 }
 
 /// 获取默认接收目录（优先用户 Downloads，其次用户主目录，最后系统临时目录）。
@@ -341,5 +384,18 @@ mod tests {
         let mut c = b.clone();
         c.password = "654321".into();
         assert!(c.auth_changed_since(&b));
+    }
+
+    #[test]
+    fn portable_data_dir_prefers_install_subdir_when_writable() {
+        let install_dir = temp_test_dir("install");
+        let fallback_dir = temp_test_dir("fallback");
+
+        let resolved = resolve_portable_data_dir(&install_dir, &fallback_dir);
+        assert_eq!(resolved, install_dir.join("data"));
+        assert!(resolved.is_dir());
+
+        let _ = fs::remove_dir_all(&install_dir);
+        let _ = fs::remove_dir_all(&fallback_dir);
     }
 }

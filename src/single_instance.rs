@@ -94,10 +94,7 @@ pub fn acquire_in(dir: &Path) -> io::Result<AcquireOutcome> {
 }
 
 fn default_lock_dir() -> io::Result<PathBuf> {
-    if let Some(base) = dirs::config_dir() {
-        return Ok(base.join("lan-drop"));
-    }
-    Ok(std::env::temp_dir().join("lan-drop"))
+    Ok(crate::config::app_data_dir())
 }
 
 fn generate_nonce() -> String {

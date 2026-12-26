@@ -21,6 +21,7 @@ path = "lan-drop"
 main = true
 
 [nsis]
+template = "assets/windows/installer.nsi"
 installer-icon = "assets/icons/icon.ico"
 languages = ["SimpChinese", "English"]
 display-language-selector = false

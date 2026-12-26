@@ -38,8 +38,10 @@ lan-drop/
 ├── build.rs                      # Windows 子系统资源与 .ico 彩色应用图标编译期内嵌
 ├── assets/
 │   ├── icons/                    # 由 examples/gen_icons.rs 产出的标准多尺寸图标 (icon.ico, icon.icns, 32~512px png)
-│   └── macos/
-│       └── Info.plist            # macOS 应用包配置 (LSUIElement=true, Retina, 局域网权限声明)
+│   ├── macos/
+│   │   └── Info.plist            # macOS 应用包配置 (LSUIElement=true, Retina, 局域网权限声明)
+│   └── windows/
+│       └── installer.nsi         # Windows NSIS 定制安装/卸载模板（授权 $INSTDIR\data 可写、卸载可选彻底清除配置与注册表）
 ├── examples/
 │   └── gen_icons.rs              # 复用 src/icon.rs 导出 PNG/ICO/ICNS 打包图标资产（不进入发布版主程序体积）
 ├── scripts/
@@ -60,7 +62,7 @@ lan-drop/
     ├── main.rs                   # 入口：平台初始化（macOS Accessory 模式）、单实例检测、启动后台服务与 Iced Daemon
     ├── single_instance.rs        # 本地锁文件 + 127.0.0.1 环回唤醒信号，防止多开并支持二次双击唤起上传框
     ├── icon.rs                   # 纯代码超采样绘制彩色品牌 Logo（运行期托盘渲染与打包期图标资产导出复用）
-    ├── config.rs                 # AppConfig 读写（%APPDATA% / Application Support）、目录写权限校验、会话密钥轮换
+    ├── config.rs                 # AppConfig 读写（Windows 优先 <安装目录>\data\config.toml，macOS 为 Application Support）、目录写权限校验、会话密钥轮换
     ├── network.rs                # 枚举活动物理网卡 IPv4，过滤 WSL/Docker/VPN/169.254.x.x 等虚拟网段
     ├── state.rs                  # 线程安全共享注册表、SSE 广播源、失效文件自动清理、临时 .part 文件清理
     ├── notify.rs                 # 跨平台原生通知与点击回调打开接收目录（绑定 com.landrop.app 应用标识）

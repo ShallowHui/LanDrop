@@ -200,7 +200,7 @@ flowchart LR
 | **系统托盘 & 原生菜单** | **`tray-icon` + `muda`** | 纯原生调用 Win32 `Shell_NotifyIconW` / `HMENU` 与 macOS `NSStatusItem` / `NSMenu`，零额外渲染开销。 |
 | **桌面按需原生 UI & 毛玻璃** | **`iced` (`daemon` + `tiny-skia`) + `window-vibrancy`** | `daemon` 模式原生支持后台无窗口零开销驻留与动态开关窗口；选用纯 CPU 2D 软件渲染器 `tiny-skia`（关闭 `wgpu` 规避显卡驱动 50MB+ 内存膨胀），配合系统底层 `window-vibrancy`（Windows DWM Acrylic / macOS `NSVisualEffectView`）零额外内存实现真实桌面毛玻璃透视效果，窗口关闭即释放全部缓冲。 |
 | **系统对话框 / 通知 / 剪贴板** | **`rfd` + 系统原生通知 + `arboard`** | 直接调用操作系统原生文件/目录选择器、通知中心与剪贴板 API，体积轻巧、体验地道。 |
-| **配置文件存储** | **`serde` + `toml`** | 存于系统标准用户配置目录（Windows `%APPDATA%\lan-drop\config.toml`，macOS `~/Library/Application Support/lan-drop/config.toml`），配置文件 < 1 KB。 |
+| **配置文件存储** | **`serde` + `toml`** | Windows 下优先存放于安装目录同级 `<安装目录>\data\config.toml`（与运行期单实例锁文件一起随软件目录管理，仅当安装目录只读不可写时回退至 `%APPDATA%\lan-drop\`）；macOS 因 `.app` 签名保护存放于 `~/Library/Application Support/lan-drop/config.toml`，配置文件 < 1 KB。 |
 | **局域网网页端** | **原生 HTML5 + CSS3 + Vanilla TS/JS** | 零前端运行时框架依赖（不引入 React/Vue），编译产物经压缩后 < 30 KB，通过 `include_bytes!` 编译期静态内嵌进主程序二进制只读段，安装后零零散静态资源文件。 |
 | **安装包与跨平台打包** | **`cargo-packager` (NSIS + DMG) & GitHub Actions** | 统一声明式配置，Windows 产出原生简体中文标准 NSIS 安装向导包，macOS 产出带 `Info.plist` (`LSUIElement`) 的标准拖拽 `.dmg` 镜像包。 |
 
@@ -245,7 +245,7 @@ flowchart LR
 - **Windows 平台（标准 NSIS 安装包）**：
   - 仅分发标准 **NSIS 安装向导包**（`LanDrop_<version>_x64-setup.exe`），**不提供绿色免安装散装版**。
   - 安装体验：支持简体中文与英文向导界面，支持自定义安装目录，自动写入开始菜单快捷方式（绑定唯一 `AppUserModelID: com.landrop.app`，确保 Windows 原生通知中心准确展示 LanDrop 名称与彩色应用图标）及桌面快捷方式。
-  - 升级与卸载：覆盖升级或卸载时自动检测并优雅终止正在后台运行的托盘进程，在系统“应用和功能”中提供标准卸载入口。
+  - 升级与卸载：覆盖升级或卸载时自动检测并优雅终止正在后台运行的托盘进程，在系统“应用和功能”中提供标准卸载入口；卸载确认页提供**“同时删除配置文件与全部程序数据（彻底卸载干净）”**可选项，勾选后自动清空 `<安装目录>\data`、注册表项与安装目录本身，实现零残留（绝不触碰用户接收目录中的传输文件）。
 - **macOS 平台（标准 `.dmg` 磁盘映像包）**：
   - 分发标准 **`.dmg` 拖拽安装镜像包**（分别支持 Apple Silicon `aarch64` 与 Intel `x64`），打开后将 `LanDrop.app` 拖入 `Applications` 文件夹即可完成安装。
   - 应用包元数据（`Info.plist`）：内置 `CFBundleIdentifier`（`com.landrop.app`）、彩色 `.icns` 应用图标、`LSUIElement = true`（系统启动级隐藏 Dock 栏图标，杜绝启动瞬间图标闪烁）、`NSHighResolutionCapable = true`（Retina 高分屏适配）及 `NSLocalNetworkUsageDescription`（macOS 局域网访问权限声明），并执行 Ad-hoc 签名以保障顺畅打开。
