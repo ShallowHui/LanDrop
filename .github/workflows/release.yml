@@ -14,8 +14,10 @@ jobs:
     name: Windows x64 (NSIS)
     runs-on: windows-latest
     steps:
+      # Bug 修复：本仓库采用 Git SHA-256 对象格式（64 位提交哈希），actions/checkout@v4 默认按 SHA-1 初始化
+      # 会导致 `fatal: couldn't find remote ref <sha256>`，升级至原生支持 SHA-256 的 v6（含 v6.0.3 修复）。
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install Rust stable toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -51,8 +53,10 @@ jobs:
           - arch: x64
             target: x86_64-apple-darwin
     steps:
+      # Bug 修复：本仓库采用 Git SHA-256 对象格式（64 位提交哈希），actions/checkout@v4 默认按 SHA-1 初始化
+      # 会导致 `fatal: couldn't find remote ref <sha256>`，升级至原生支持 SHA-256 的 v6（含 v6.0.3 修复）。
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install Rust stable toolchain & target
         uses: dtolnay/rust-toolchain@stable
