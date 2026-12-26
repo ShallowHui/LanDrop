@@ -57,10 +57,16 @@ impl Drop for SingleInstanceGuard {
     }
 }
 
-/// 在默认系统应用配置目录中执行单实例检测与锁获取。
+/// 在默认系统应用配置目录中执行单实例检测与锁获取；若配置目录不可写则回退至系统临时目录。
 pub fn acquire_default() -> io::Result<AcquireOutcome> {
-    let dir = default_lock_dir()?;
-    acquire_in(&dir)
+    let primary_dir = default_lock_dir()?;
+    match acquire_in(&primary_dir) {
+        Ok(outcome) => Ok(outcome),
+        Err(_) => {
+            let fallback_dir = std::env::temp_dir().join("lan-drop");
+            acquire_in(&fallback_dir)
+        }
+    }
 }
 
 /// 在指定目录中执行单实例检测与锁获取（便于单元测试完全隔离运行）。
