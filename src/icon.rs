@@ -3,6 +3,8 @@
 //! 几何切面、色阶渐变与星芒高光严格对齐已验证交互原型中的 `36×36` 坐标系，
 //! 供运行期系统托盘挂载、桌面小窗标题图标及打包期 `.png` / `.ico` / `.icns` 导出复用。
 
+use std::sync::OnceLock;
+
 /// 供桌面 UI（Iced SVG 控件）直接渲染的球形金色魔晶石品牌 SVG。
 pub const LOGO_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36">
   <defs>
@@ -694,10 +696,15 @@ pub fn render_crystal_rgba(size: u32) -> Vec<u8> {
     rgba
 }
 
-/// 生成供系统托盘挂载的高清彩色 RGBA 图标（64×64，兼顾常规屏与高分屏缩放）。
+/// 生成供系统托盘与带标题栏设置窗复用的高清彩色 RGBA 图标（64×64，兼顾常规屏与高分屏缩放）。
+///
+/// 通过 `OnceLock` 在整个进程生命周期内仅光栅化一次并缓存 16 KB 像素数据，
+/// 避免重复打开窗口时再次执行 4×4 超采样几何计算增加弹出延迟。
 pub fn tray_icon_rgba() -> (Vec<u8>, u32, u32) {
-    let size = 64;
-    (render_crystal_rgba(size), size, size)
+    const SIZE: u32 = 64;
+    static CACHE: OnceLock<Vec<u8>> = OnceLock::new();
+    let rgba = CACHE.get_or_init(|| render_crystal_rgba(SIZE)).clone();
+    (rgba, SIZE, SIZE)
 }
 
 #[cfg(test)]
@@ -736,5 +743,15 @@ mod tests {
             assert_eq!(rgba.len(), (size * size * 4) as usize);
             assert!(rgba.as_chunks::<4>().0.iter().any(|px| px[3] == 255));
         }
+    }
+
+    #[test]
+    fn tray_icon_rgba_reuses_cached_64px_bitmap() {
+        let (first, w1, h1) = tray_icon_rgba();
+        let (second, w2, h2) = tray_icon_rgba();
+        assert_eq!((w1, h1), (64, 64));
+        assert_eq!((w2, h2), (64, 64));
+        assert_eq!(first.len(), 64 * 64 * 4);
+        assert_eq!(first, second);
     }
 }

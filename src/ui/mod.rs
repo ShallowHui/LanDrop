@@ -828,7 +828,8 @@ impl LanDropDaemon {
             blur: false,
             level: window::Level::AlwaysOnTop,
             exit_on_close_request: false,
-            icon: build_window_icon(),
+            // 无边框且跳过任务栏的上传浮窗不展示系统窗口图标，跳过图标创建以加快弹出响应
+            icon: None,
             platform_specific: platform_window_settings(WindowKind::UploadFlyout),
             ..window::Settings::default()
         };
@@ -874,7 +875,8 @@ impl LanDropDaemon {
             blur: false,
             level: window::Level::AlwaysOnTop,
             exit_on_close_request: false,
-            icon: build_window_icon(),
+            // 无边框且跳过任务栏的右键菜单不展示系统窗口图标，跳过图标创建以加快弹出响应
+            icon: None,
             platform_specific: platform_window_settings(WindowKind::TrayMenu),
             ..window::Settings::default()
         };
