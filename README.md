@@ -12,6 +12,12 @@
   纯 Rust 原生实现 · 零 WebView / Electron · 静默私有内存 ~3 MB · 浅色毛玻璃 Material Design 3 视觉
 </p>
 
+<div align="center">
+
+[![Release Build & Package](https://github.com/ShallowHui/LanDrop/actions/workflows/release.yml/badge.svg)](https://github.com/ShallowHui/LanDrop/actions/workflows/release.yml)
+
+</div>
+
 ---
 
 ## 核心特性
