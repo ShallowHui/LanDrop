@@ -112,25 +112,13 @@ fn platform_default_font() -> Font {
     }
 }
 
+// Bug 修复：DWM 隐身首帧显现状态机仅用于 Windows，将其限定为 Windows 条件编译以消除 macOS 无用字段/变体告警。
+#[cfg(target_os = "windows")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 enum RevealStage {
     Preparing,
     AwaitingPaint,
     Revealed,
-}
-
-impl RevealStage {
-    const fn initial() -> Self {
-        #[cfg(target_os = "windows")]
-        {
-            Self::Preparing
-        }
-        #[cfg(not(target_os = "windows"))]
-        {
-            Self::Revealed
-        }
-    }
 }
 
 /// 保存并应用配置失败时的结构化错误分类（替代易碎的字符串包含匹配）。
@@ -161,12 +149,14 @@ enum Message {
     SaveDirPicked(Option<PathBuf>),
     SettingsApplied(Result<AppConfig, ApplySettingsError>),
     ShutdownCompleted,
+    #[cfg(target_os = "windows")]
     NoOp,
 }
 
 struct UploadWindow {
     id: window::Id,
     state: UploadBoxState,
+    #[cfg(target_os = "windows")]
     reveal_stage: RevealStage,
 }
 
@@ -175,12 +165,27 @@ struct TrayMenuWindow {
     state: TrayMenuState,
     has_focused: bool,
     opened_at: Instant,
+    #[cfg(target_os = "windows")]
     reveal_stage: RevealStage,
+}
+
+impl TrayMenuWindow {
+    fn is_revealed(&self) -> bool {
+        #[cfg(target_os = "windows")]
+        {
+            self.reveal_stage == RevealStage::Revealed
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            true
+        }
+    }
 }
 
 struct SettingsWindow {
     id: window::Id,
     form: SettingsFormState,
+    #[cfg(target_os = "windows")]
     reveal_stage: RevealStage,
 }
 
@@ -479,6 +484,7 @@ impl LanDropDaemon {
             }
 
             Message::ShutdownCompleted => iced::exit(),
+            #[cfg(target_os = "windows")]
             Message::NoOp => Task::none(),
         }
     }
@@ -671,7 +677,7 @@ impl LanDropDaemon {
                 }
                 window::Event::Unfocused => {
                     // 仅在窗口已正式显现后才响应失焦关闭，防止隐身配置毛玻璃/聚焦过渡期间误关菜单
-                    if win.reveal_stage == RevealStage::Revealed
+                    if win.is_revealed()
                         && (win.has_focused
                             || win.opened_at.elapsed() >= Duration::from_millis(160))
                     {
@@ -838,7 +844,8 @@ impl LanDropDaemon {
         self.upload_win = Some(UploadWindow {
             id,
             state: UploadBoxState::new(),
-            reveal_stage: RevealStage::initial(),
+            #[cfg(target_os = "windows")]
+            reveal_stage: RevealStage::Preparing,
         });
 
         setup_and_reveal_glass_window(open_task, WindowKind::UploadFlyout)
@@ -887,7 +894,8 @@ impl LanDropDaemon {
             state,
             has_focused: false,
             opened_at: Instant::now(),
-            reveal_stage: RevealStage::initial(),
+            #[cfg(target_os = "windows")]
+            reveal_stage: RevealStage::Preparing,
         });
 
         setup_and_reveal_glass_window(open_task, WindowKind::TrayMenu)
@@ -954,7 +962,8 @@ impl LanDropDaemon {
         self.settings_win = Some(SettingsWindow {
             id,
             form,
-            reveal_stage: RevealStage::initial(),
+            #[cfg(target_os = "windows")]
+            reveal_stage: RevealStage::Preparing,
         });
 
         setup_and_reveal_glass_window(open_task, WindowKind::Settings)
@@ -1507,9 +1516,6 @@ fn install_windows_file_drop_support(win: &dyn window::Window) {
         }
     }
 }
-
-#[cfg(not(target_os = "windows"))]
-fn install_windows_file_drop_support(_win: &dyn window::Window) {}
 
 #[cfg(target_os = "windows")]
 fn extract_win32_hwnd(win: &dyn window::Window) -> Option<windows_sys::Win32::Foundation::HWND> {
