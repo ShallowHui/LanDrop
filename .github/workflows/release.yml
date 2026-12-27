@@ -42,26 +42,19 @@ jobs:
           path: dist/*.exe
 
   build-macos:
-    name: macOS ${{ matrix.arch }} (DMG)
+    name: macOS Apple Silicon (DMG)
     runs-on: macos-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: aarch64
-            target: aarch64-apple-darwin
-          - arch: x64
-            target: x86_64-apple-darwin
     steps:
       # Bug 修复：本仓库采用 Git SHA-256 对象格式（64 位提交哈希），actions/checkout@v4 默认按 SHA-1 初始化
       # 会导致 `fatal: couldn't find remote ref <sha256>`，升级至原生支持 SHA-256 的 v6（含 v6.0.3 修复）。
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Install Rust stable toolchain & target
+      - name: Verify Apple Silicon runner architecture
+        run: test "$(uname -m)" = "arm64"
+
+      - name: Install Rust stable toolchain
         uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
 
       - name: Cache Cargo dependencies
         uses: Swatinem/rust-cache@v2
@@ -69,24 +62,19 @@ jobs:
       - name: Install cargo-packager
         run: cargo install cargo-packager --locked
 
+      - name: Run test suite
+        run: cargo test
+
       - name: Build release binary & macOS DMG
         run: |
           chmod +x ./scripts/package.sh
-          ./scripts/package.sh ${{ matrix.target }}
-
-      - name: Rename DMG with architecture suffix
-        run: |
-          mkdir -p dist/release
-          for f in dist/*.dmg; do
-            base="$(basename "$f" .dmg)"
-            cp "$f" "dist/release/${base}-${{ matrix.arch }}.dmg"
-          done
+          ./scripts/package.sh
 
       - name: Upload macOS DMG artifact
         uses: actions/upload-artifact@v4
         with:
-          name: landrop-macos-${{ matrix.arch }}
-          path: dist/release/*.dmg
+          name: landrop-macos-aarch64
+          path: dist/*.dmg
 
   publish-release:
     name: Publish GitHub Release

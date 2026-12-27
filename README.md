@@ -50,7 +50,7 @@
 3. 同一局域网内的手机、平板或电脑浏览器打开该地址即可下载主机共享文件或向主机发送文件。
 
 ### macOS（DMG 镜像包）
-1. 从 [Releases](https://github.com/ShallowHui/LanDrop/releases) 下载对应架构（Apple Silicon `aarch64` / Intel `x64`）的 `.dmg` 文件。
+1. 从 [Releases](https://github.com/ShallowHui/LanDrop/releases) 下载 Apple Silicon（M 系列芯片 `aarch64`）的 `.dmg` 文件。
 2. 打开镜像将 `LanDrop.app` 拖入 `Applications` 文件夹启动，在顶部菜单栏点击金色魔晶石图标使用。
 
 ## 本地开发、测试与打包
@@ -88,7 +88,7 @@ cargo run
   chmod +x ./scripts/package.sh
   ./scripts/package.sh
   ```
-- **云端双平台自动发布**：推送 `v*` 版本标签（如 `git tag v0.1.0 && git push origin v0.1.0`）将自动触发 `.github/workflows/release.yml`，并行构建 Windows NSIS 安装包、macOS `aarch64`/`x64` DMG 及 `SHA256SUMS.txt` 并发布至 GitHub Releases。
+- **云端双平台自动发布**：推送 `v*` 版本标签（如 `git tag v0.1.0 && git push origin v0.1.0`）将自动触发 `.github/workflows/release.yml`，并行构建 Windows NSIS 安装包、macOS Apple Silicon (`aarch64`) DMG 及 `SHA256SUMS.txt` 并发布至 GitHub Releases。
 
 ## 项目结构
 

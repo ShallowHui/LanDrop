@@ -1,8 +1,8 @@
 # LanDrop 产品需求与架构设计文档
 
 > **文档状态**：已对齐（含双平台打包安装规范）  
-> **最后更新**：2026-12-26  
-> **目标平台**：Windows (10 / 11) & macOS (Apple Silicon / Intel)
+> **最后更新**：2026-12-27  
+> **目标平台**：Windows (10 / 11) & macOS (Apple Silicon)
 
 ---
 
@@ -247,9 +247,9 @@ flowchart LR
   - 安装体验：支持简体中文与英文向导界面，固定采用为本机所有用户安装模式（不展示“选择用户”向导页，默认目录 `C:\Program Files\LanDrop`，支持自定义选择任意安装目录），自动写入开始菜单快捷方式（绑定唯一 `AppUserModelID: com.landrop.app`，确保 Windows 原生通知中心准确展示 LanDrop 名称与彩色应用图标）及桌面快捷方式。
   - 升级与卸载：覆盖升级或卸载时自动检测并优雅终止正在后台运行的托盘进程，在系统“应用和功能”中提供标准卸载入口；卸载确认页提供**“同时删除配置文件与全部程序数据（彻底卸载干净）”**可选项，勾选后自动清空 `<安装目录>\data`、注册表项与安装目录本身，实现零残留（绝不触碰用户接收目录中的传输文件）。
 - **macOS 平台（标准 `.dmg` 磁盘映像包）**：
-  - 分发标准 **`.dmg` 拖拽安装镜像包**（分别支持 Apple Silicon `aarch64` 与 Intel `x64`），打开后将 `LanDrop.app` 拖入 `Applications` 文件夹即可完成安装。
+  - 分发标准 **`.dmg` 拖拽安装镜像包**（支持 Apple Silicon M 系列芯片 `aarch64`），打开后将 `LanDrop.app` 拖入 `Applications` 文件夹即可完成安装。
   - 应用包元数据（`Info.plist`）：内置 `CFBundleIdentifier`（`com.landrop.app`）、彩色 `.icns` 应用图标、`LSUIElement = true`（系统启动级隐藏 Dock 栏图标，杜绝启动瞬间图标闪烁）、`NSHighResolutionCapable = true`（Retina 高分屏适配）及 `NSLocalNetworkUsageDescription`（macOS 局域网访问权限声明），并执行 Ad-hoc 签名以保障顺畅打开。
 
 ### 8.2 本地打包与云端自动发布流水线
 - **本地一键打包**：仓库提供统一的 `Packager.toml` 与跨平台打包脚本（Windows 下运行 `scripts/package.ps1` 直接产出 NSIS 安装包；macOS 下运行 `scripts/package.sh` 直接产出 `.dmg` 安装包）。
-- **GitHub Actions 自动双平台构建（`.github/workflows/release.yml`）**：推送版本标签（如 `v0.1.0`）或手动触发工作流时，在云端 `windows-latest` 与 `macos-latest` 节点并行构建 Release 产物，自动打包出 Windows NSIS 安装包与 macOS 双架构 `.dmg` 安装包并发布至 GitHub Releases（附带 SHA256 校验摘要）。
+- **GitHub Actions 自动双平台构建（`.github/workflows/release.yml`）**：推送版本标签（如 `v0.1.0`）或手动触发工作流时，在云端 `windows-latest` 与 `macos-latest` 节点并行构建 Release 产物，自动打包出 Windows NSIS 安装包与 macOS Apple Silicon `.dmg` 安装包并发布至 GitHub Releases（附带 SHA256 校验摘要）。

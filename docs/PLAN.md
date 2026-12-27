@@ -1,7 +1,7 @@
 # LanDrop 实施计划与进度跟踪文档
 
 > **当前状态**：全部阶段已完成并通过自动化测试、Clippy 零警告检查、内存/流式吞吐实测与 Windows NSIS 安装包构建验证  
-> **最近更新**：2026-12-26  
+> **最近更新**：2026-12-27  
 > **关联文档**：[产品需求文档](./PRODUCT.md) | [交互原型](../prototype/index.html)
 
 ---
@@ -32,7 +32,7 @@ lan-drop/
 ├── .gitignore
 ├── .github/
 │   └── workflows/
-│       └── release.yml           # GitHub Actions 双平台自动构建 (Win NSIS + macOS Apple Silicon/Intel DMG)
+│       └── release.yml           # GitHub Actions 双平台自动构建 (Win NSIS + macOS Apple Silicon DMG)
 ├── Cargo.toml                    # 最小化依赖 Feature 配置与 Release LTO 编译优化
 ├── Packager.toml                 # cargo-packager 声明式打包配置（仅启用 nsis 与 dmg）
 ├── build.rs                      # Windows 子系统资源与 .ico 彩色应用图标编译期内嵌
@@ -222,7 +222,7 @@ sequenceDiagram
    - `scripts/package.sh`（macOS）：一键执行 Release 编译、调用 `cargo packager --release --formats dmg` 并完成签名校验，产出 `LanDrop_<version>_<arch>.dmg`。
    - `.github/workflows/release.yml`：监听 `v*` 版本标签推送及手动 `workflow_dispatch`，矩阵并发运行：
      - `windows-latest` → 编译 `x86_64-pc-windows-msvc` 并打包 Windows NSIS `setup.exe`；
-     - `macos-latest` → 分别编译 `aarch64-apple-darwin`（M 系列芯片）与 `x86_64-apple-darwin`（Intel 芯片）并打包两款 `.dmg` 镜像；
+     - `macos-latest` → 编译 `aarch64-apple-darwin`（Apple Silicon M 系列芯片）并打包 `.dmg` 镜像；
      - 自动生成 `SHA256SUMS.txt` 并挂载全套安装包至 GitHub Release 页面。
 
 ---
